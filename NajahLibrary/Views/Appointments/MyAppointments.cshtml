@@ -1,0 +1,169 @@
+@model IEnumerable<SmartAdmin.Domain.Entities.Appointment>
+@using SmartAdmin.Domain.Enums
+@{
+    ViewData["Title"] = "مواعيدي";
+    Layout = "_Layout";
+    var list = Model.ToList();
+}
+
+@section Styles {
+<style>
+    .appt-hero { background: linear-gradient(135deg, #1a1a2e, #C41E3A); padding: 44px 0; color: #fff; }
+    .appt-card  { border-radius: 16px; border: 0; box-shadow: 0 4px 20px rgba(0,0,0,.07); transition: transform .2s; }
+    .appt-card:hover { transform: translateY(-3px); }
+    .status-badge { font-size: .75rem; font-weight: 700; padding: 4px 12px; border-radius: 50px; }
+    .status-Pending   { background: #fff8e1; color: #f59e0b; }
+    .status-Confirmed { background: #e8f5e9; color: #22c55e; }
+    .status-Cancelled { background: #fef2f2; color: #ef4444; }
+    .status-Completed { background: #e0f2fe; color: #0ea5e9; }
+    .status-NoShow    { background: #f3f4f6; color: #6b7280; }
+    .empty-state { text-align:center; padding: 80px 20px; }
+</style>
+}
+
+<!-- Hero -->
+<div class="appt-hero">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0" style="font-size:.82rem; opacity:.8;">
+                <li class="breadcrumb-item"><a href="/" class="text-white text-decoration-none">الرئيسية</a></li>
+                <li class="breadcrumb-item active text-white">مواعيدي</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div style="background:rgba(255,255,255,.15); border-radius:14px; width:58px; height:58px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+                <div>
+                    <h2 class="fw-bold mb-0">مواعيدي</h2>
+                    <small class="opacity-75">@list.Count موعد مسجل</small>
+                </div>
+            </div>
+            <a href="/appointments/book" class="btn btn-light rounded-pill px-4 fw-bold">
+                <i class="fas fa-plus me-2"></i>حجز موعد جديد
+            </a>
+        </div>
+    </div>
+</div>
+
+<section class="py-5" style="background:#f8f9fa; min-height:55vh;">
+    <div class="container">
+
+        @if (!list.Any())
+        {
+            <div class="empty-state" data-aos="fade-up">
+                <div style="font-size:4rem; color:#dee2e6; margin-bottom:16px;">
+                    <i class="fas fa-calendar-times"></i>
+                </div>
+                <h4 class="fw-bold text-muted mb-2">لا توجد مواعيد بعد</h4>
+                <p class="text-muted mb-4">احجز موعدك الأول الآن وسنتواصل معك لتأكيده</p>
+                <a href="/appointments/book" class="btn btn-morocco rounded-pill px-5 py-2">
+                    <i class="fas fa-calendar-plus me-2"></i>احجز الآن
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+                @foreach (var appt in list.OrderByDescending(a => a.AppointmentDate))
+                {
+                    var statusClass = appt.Status switch {
+                        AppointmentStatus.Pending   => "status-Pending",
+                        AppointmentStatus.Confirmed => "status-Confirmed",
+                        AppointmentStatus.Cancelled => "status-Cancelled",
+                        AppointmentStatus.Completed => "status-Completed",
+                        AppointmentStatus.NoShow    => "status-NoShow",
+                        _ => "status-Pending"
+                    };
+                    var statusAr = appt.Status switch {
+                        AppointmentStatus.Pending   => "في الانتظار",
+                        AppointmentStatus.Confirmed => "مؤكد",
+                        AppointmentStatus.Cancelled => "ملغى",
+                        AppointmentStatus.Completed => "مكتمل",
+                        AppointmentStatus.NoShow    => "لم يحضر",
+                        _ => ""
+                    };
+                    var statusIcon = appt.Status switch {
+                        AppointmentStatus.Pending   => "fa-clock",
+                        AppointmentStatus.Confirmed => "fa-check-circle",
+                        AppointmentStatus.Cancelled => "fa-times-circle",
+                        AppointmentStatus.Completed => "fa-star",
+                        AppointmentStatus.NoShow    => "fa-user-slash",
+                        _ => "fa-clock"
+                    };
+                    <div class="col-lg-6" data-aos="fade-up">
+                        <div class="card appt-card p-4">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div style="background:#fff0f0; border-radius:12px; width:48px; height:48px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0;">
+                                        <i class="@(appt.Service?.IconClass ?? "fas fa-calendar") text-danger"></i>
+                                    </div>
+                                    <div>
+                                        <h6 class="fw-bold mb-0">@(appt.Service?.NameAr ?? "—")</h6>
+                                        <small class="text-muted"># موعد @appt.Id</small>
+                                    </div>
+                                </div>
+                                <span class="status-badge @statusClass">
+                                    <i class="fas @statusIcon me-1"></i>@statusAr
+                                </span>
+                            </div>
+
+                            <div class="row g-2 text-center mb-3">
+                                <div class="col-4">
+                                    <div style="background:#f8f9fa; border-radius:10px; padding:10px 6px;">
+                                        <i class="fas fa-calendar text-danger mb-1 d-block"></i>
+                                        <div class="small fw-bold">@appt.AppointmentDate.ToString("dd/MM/yyyy")</div>
+                                        <div style="font-size:.7rem; color:#888;">التاريخ</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div style="background:#f8f9fa; border-radius:10px; padding:10px 6px;">
+                                        <i class="fas fa-clock text-primary mb-1 d-block"></i>
+                                        <div class="small fw-bold">@appt.AppointmentTime.ToString(@"hh\:mm")</div>
+                                        <div style="font-size:.7rem; color:#888;">الساعة</div>
+                                    </div>
+                                </div>
+                                <div class="col-4">
+                                    <div style="background:#f8f9fa; border-radius:10px; padding:10px 6px;">
+                                        <i class="fas fa-hourglass-half text-success mb-1 d-block"></i>
+                                        <div class="small fw-bold">@appt.DurationMinutes د</div>
+                                        <div style="font-size:.7rem; color:#888;">المدة</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(appt.ClientNotes))
+                            {
+                                <div class="rounded-3 p-2 mb-3" style="background:#f8f9fa; font-size:.82rem; color:#555;">
+                                    <i class="fas fa-sticky-note text-muted me-1"></i>@appt.ClientNotes
+                                </div>
+                            }
+
+                            @if (!string.IsNullOrEmpty(appt.AdminNotes))
+                            {
+                                <div class="rounded-3 p-2 mb-3" style="background:#e8f5e9; font-size:.82rem; color:#2d7a3a;">
+                                    <i class="fas fa-comment-dots me-1"></i><strong>ملاحظة الفريق:</strong> @appt.AdminNotes
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                                <small class="text-muted">
+                                    <i class="fas fa-plus-circle me-1"></i>
+                                    @appt.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                                </small>
+                                @if (appt.Status == AppointmentStatus.Pending || appt.Status == AppointmentStatus.Confirmed)
+                                {
+                                    <a href="/appointments/book" class="btn btn-sm btn-outline-danger rounded-pill">
+                                        <i class="fas fa-calendar-plus me-1"></i>حجز آخر
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+</section>

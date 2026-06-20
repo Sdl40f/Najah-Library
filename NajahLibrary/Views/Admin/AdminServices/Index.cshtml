@@ -1,0 +1,119 @@
+@model IEnumerable<SmartAdmin.Domain.Entities.Service>
+@{
+    ViewData["Title"] = "إدارة الخدمات";
+    ViewData["BreadcrumbTitle"] = "الخدمات";
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0"><i class="fas fa-concierge-bell text-morocco me-2"></i>إدارة الخدمات</h5>
+    <div class="d-flex gap-2">
+        <a href="/admin/services/categories" class="btn btn-outline-morocco btn-sm">
+            <i class="fas fa-tags me-1"></i>التصنيفات
+        </a>
+        <a href="/admin/services/create" class="btn btn-morocco btn-sm">
+            <i class="fas fa-plus me-1"></i>إضافة خدمة
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>الخدمة</th>
+                        <th>التصنيف</th>
+                        <th>السعر</th>
+                        <th>المدة</th>
+                        <th>الطلبات</th>
+                        <th>الحالة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr><td colspan="8" class="text-center py-5 text-muted">لا توجد خدمات</td></tr>
+                    }
+                    @foreach (var s in Model.OrderBy(x => x.SortOrder))
+                    {
+                        <tr>
+                            <td class="text-muted small">@s.Id</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrEmpty(s.IconClass))
+                                    {
+                                        <i class="@s.IconClass text-morocco fa-lg"></i>
+                                    }
+                                    <div>
+                                        <div class="fw-semibold small">@s.NameAr</div>
+                                        <div class="text-muted" style="font-size:.75rem;">@s.NameFr</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small text-muted">@s.Category?.NameAr</td>
+                            <td class="fw-bold text-morocco small">
+                                @s.Price.ToString("N0")
+                                @if (s.DiscountedPrice.HasValue)
+                                {
+                                    <div class="text-success" style="font-size:.75rem;">@s.DiscountedPrice.Value.ToString("N0") مخفض</div>
+                                }
+                            </td>
+                            <td class="small text-muted">@s.EstimatedDays يوم</td>
+                            <td class="small">@s.TotalRequests</td>
+                            <td>
+                                <span class="badge bg-@(s.IsActive ? "success" : "secondary")">
+                                    @(s.IsActive ? "نشط" : "معطل")
+                                </span>
+                                @if (s.IsFeatured)
+                                {
+                                    <span class="badge bg-warning ms-1">مميز</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="/admin/services/@s.Id/edit" class="btn btn-xs btn-outline-morocco" title="تعديل">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <button class="btn btn-xs btn-outline-@(s.IsActive ? "danger" : "success") toggle-svc"
+                                            data-id="@s.Id" title="@(s.IsActive ? "تعطيل" : "تفعيل")">
+                                        <i class="fas fa-@(s.IsActive ? "ban" : "check")"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@Html.AntiForgeryToken()
+
+@section Scripts {
+<script>
+    document.querySelectorAll('.toggle-svc').forEach(btn => {
+        btn.addEventListener('click', async function () {
+            const id = this.dataset.id;
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            const res = await fetch(`/admin/services/${id}/toggle`, {
+                method: 'POST',
+                headers: { 'RequestVerificationToken': token }
+            });
+            if (res.ok) location.reload();
+        });
+    });
+</script>
+}

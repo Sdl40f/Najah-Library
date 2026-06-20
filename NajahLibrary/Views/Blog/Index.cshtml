@@ -1,0 +1,201 @@
+@model SmartAdmin.ViewModels.BlogIndexViewModel
+@{
+    ViewData["Title"] = "المدونة";
+    int totalPages = (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize);
+}
+
+@section Styles {
+<style>
+    .blog-hero { background: linear-gradient(135deg, #1a0a10, #C41E3A); padding: 60px 0; color: #fff; }
+    .blog-hero h1 { font-weight: 900; font-size: 2.4rem; }
+    .cat-pill { border-radius: 50px; padding: 7px 18px; font-size: .88rem; font-weight: 600; transition: all .25s; border: 2px solid transparent; cursor: pointer; text-decoration: none; }
+    .cat-pill.active, .cat-pill:hover { background: #C41E3A; color: #fff !important; border-color: #C41E3A; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(196,30,58,.35); }
+    .cat-pill:not(.active) { background: #fff; color: #444; border-color: #dee2e6; }
+    .article-card { border-radius: 16px; overflow: hidden; transition: transform .3s, box-shadow .3s; height: 100%; border: 0; }
+    .article-card:hover { transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,0,0,.14); }
+    .article-img { width: 100%; height: 200px; object-fit: cover; transition: transform .4s; }
+    .article-card:hover .article-img { transform: scale(1.05); }
+    .article-img-wrap { overflow: hidden; height: 200px; background: #f0f0f0; }
+    .featured-card { border-radius: 18px; overflow: hidden; border: 0; position: relative; }
+    .featured-img { width: 100%; height: 280px; object-fit: cover; }
+    .featured-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,.85)); padding: 24px 20px 20px; color: #fff; }
+    .cat-badge { font-size: .74rem; border-radius: 50px; padding: 3px 12px; font-weight: 700; }
+    .search-blog { border-radius: 50px; padding: 10px 20px; border: 2px solid #dee2e6; }
+    .search-blog:focus { border-color: #C41E3A; box-shadow: 0 0 0 .2rem rgba(196,30,58,.15); outline: none; }
+    .page-link { border-radius: 50px !important; margin: 0 3px; font-weight: 600; }
+    .page-item.active .page-link { background: #C41E3A; border-color: #C41E3A; }
+    .empty-blog { text-align: center; padding: 80px 20px; color: #888; }
+</style>
+}
+
+<!-- Hero -->
+<section class="blog-hero">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-7" data-aos="fade-right">
+                <div class="mb-3">
+                    <span class="badge bg-white text-danger px-3 py-2 rounded-pill fw-bold">
+                        <i class="fas fa-newspaper me-1"></i> المدونة
+                    </span>
+                </div>
+                <h1>مقالات ونصائح<br><span style="color:#ffd700">إدارية ورقمية</span></h1>
+                <p class="opacity-75 fs-5 mt-3">أحدث الأخبار والدليل العملي في عالم الخدمات الإدارية بالمغرب</p>
+            </div>
+            <div class="col-lg-5 d-none d-lg-flex justify-content-center align-items-center" data-aos="fade-left">
+                <i class="fas fa-feather-alt" style="font-size:9rem; opacity:.12;"></i>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Filters -->
+<section style="background:#f8f9fa;" class="py-4 border-bottom">
+    <div class="container">
+        <form method="get" class="d-flex flex-wrap align-items-center gap-3">
+            <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" id="hiddenCat">
+            <div class="flex-grow-1" style="max-width:340px;">
+                <div class="input-group">
+                    <input type="text" name="q" value="@Model.SearchQuery" placeholder="ابحث في المدونة..."
+                           class="form-control search-blog">
+                    <button class="btn btn-morocco rounded-pill px-3 ms-2" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/blog" class="cat-pill @(Model.SelectedCategoryId == null && string.IsNullOrEmpty(Model.SearchQuery) ? "active" : "")">
+                    الكل (@Model.TotalCount)
+                </a>
+                @foreach (var cat in Model.Categories.Where(c => c.IsActive))
+                {
+                    <a href="/blog?categoryId=@cat.Id"
+                       class="cat-pill @(Model.SelectedCategoryId == cat.Id ? "active" : "")">
+                        @cat.NameAr
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="py-5" style="background:#f8f9fa; min-height:55vh;">
+    <div class="container">
+
+        @if (!Model.Articles.Any())
+        {
+            <div class="empty-blog">
+                <i class="fas fa-newspaper fa-4x mb-3" style="color:#ddd;"></i>
+                <h4 class="fw-bold">لا توجد مقالات</h4>
+                <p class="text-muted">لم يتم نشر أي مقالات بعد في هذا القسم.</p>
+                <a href="/blog" class="btn btn-morocco rounded-pill px-5 mt-2">عرض الكل</a>
+            </div>
+        }
+        else
+        {
+            <!-- Featured -->
+            @if (Model.FeaturedArticles.Any() && Model.SelectedCategoryId == null && string.IsNullOrEmpty(Model.SearchQuery) && Model.Page == 1)
+            {
+                <h5 class="fw-bold mb-3"><i class="fas fa-star text-warning me-2"></i>مقالات مميزة</h5>
+                <div class="row g-4 mb-5">
+                    @foreach (var a in Model.FeaturedArticles)
+                    {
+                        <div class="col-lg-4 col-md-6" data-aos="fade-up">
+                            <a href="/blog/@a.Slug" class="text-decoration-none">
+                                <div class="featured-card shadow">
+                                    <img src="@(a.ImageUrl ?? "https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=600&q=80")"
+                                         class="featured-img"
+                                         onerror="this.src='https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=600&q=80'"
+                                         alt="@a.TitleAr">
+                                    <div class="featured-overlay">
+                                        @if (a.Category != null)
+                                        {
+                                            <span class="badge cat-badge mb-2" style="background:@(a.Category.ColorHex ?? "#C41E3A")">@a.Category.NameAr</span>
+                                        }
+                                        <div class="fw-bold" style="font-size:.95rem; line-height:1.4;">@a.TitleAr</div>
+                                        <small class="opacity-75 mt-1 d-block">
+                                            <i class="fas fa-eye me-1"></i>@a.ViewsCount &nbsp;
+                                            <i class="fas fa-calendar me-1"></i>@a.PublishedAt?.ToString("dd/MM/yyyy")
+                                        </small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    }
+                </div>
+                <h5 class="fw-bold mb-3"><i class="fas fa-list me-2 text-morocco"></i>جميع المقالات</h5>
+            }
+
+            <!-- Articles Grid -->
+            <div class="row g-4">
+                @foreach (var a in Model.Articles)
+                {
+                    <div class="col-lg-4 col-md-6" data-aos="fade-up">
+                        <div class="card article-card shadow-sm">
+                            <a href="/blog/@a.Slug" class="text-decoration-none">
+                                <div class="article-img-wrap">
+                                    <img src="@(a.ImageUrl ?? "https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=600&q=80")"
+                                         class="article-img"
+                                         onerror="this.src='https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=600&q=80'"
+                                         alt="@a.TitleAr">
+                                </div>
+                            </a>
+                            <div class="card-body d-flex flex-column gap-2 p-3">
+                                @if (a.Category != null)
+                                {
+                                    <span class="badge cat-badge align-self-start"
+                                          style="background:@(a.Category.ColorHex ?? "#C41E3A"); color:#fff;">
+                                        @a.Category.NameAr
+                                    </span>
+                                }
+                                <a href="/blog/@a.Slug" class="text-decoration-none text-dark">
+                                    <div class="fw-bold" style="font-size:.95rem; line-height:1.5;">@a.TitleAr</div>
+                                </a>
+                                @if (!string.IsNullOrEmpty(a.SummaryAr))
+                                {
+                                    <p class="text-muted small mb-0" style="line-height:1.6;">
+                                        @(a.SummaryAr.Length > 100 ? a.SummaryAr[..100] + "..." : a.SummaryAr)
+                                    </p>
+                                }
+                                <div class="d-flex justify-content-between align-items-center mt-auto pt-2 border-top small text-muted">
+                                    <span><i class="fas fa-calendar me-1"></i>@a.PublishedAt?.ToString("dd/MM/yyyy")</span>
+                                    <span><i class="fas fa-eye me-1"></i>@a.ViewsCount مشاهدة</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <nav class="mt-5 d-flex justify-content-center" aria-label="تصفح المقالات">
+                    <ul class="pagination gap-1">
+                        @if (Model.Page > 1)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" href="/blog?page=@(Model.Page - 1)&categoryId=@Model.SelectedCategoryId&q=@Model.SearchQuery">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        }
+                        @for (int p = 1; p <= totalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")">
+                                <a class="page-link" href="/blog?page=@p&categoryId=@Model.SelectedCategoryId&q=@Model.SearchQuery">@p</a>
+                            </li>
+                        }
+                        @if (Model.Page < totalPages)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" href="/blog?page=@(Model.Page + 1)&categoryId=@Model.SelectedCategoryId&q=@Model.SearchQuery">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        }
+    </div>
+</section>

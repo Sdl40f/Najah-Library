@@ -1,0 +1,106 @@
+@model SmartAdmin.Domain.Entities.Service
+@{
+    ViewData["Title"] = "إضافة خدمة";
+    ViewData["BreadcrumbTitle"] = "خدمة جديدة";
+    Layout = "_AdminLayout";
+    var categories = ViewBag.Categories as IEnumerable<SmartAdmin.Domain.Entities.ServiceCategory> ?? [];
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a href="/admin/services" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-right me-1"></i>رجوع</a>
+    <h5 class="fw-bold mb-0"><i class="fas fa-plus text-morocco me-2"></i>إضافة خدمة جديدة</h5>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4 small"></div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">الاسم بالعربية <span class="text-danger">*</span></label>
+                    <input asp-for="NameAr" class="form-control" required>
+                    <span asp-validation-for="NameAr" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">الاسم بالفرنسية</label>
+                    <input asp-for="NameFr" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">التصنيف <span class="text-danger">*</span></label>
+                    <select asp-for="CategoryId" class="form-select" required>
+                        <option value="">-- اختر تصنيفاً --</option>
+                        @foreach (var cat in categories)
+                        {
+                            <option value="@cat.Id">@cat.NameAr</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">السعر (ر.س) <span class="text-danger">*</span></label>
+                    <input asp-for="Price" type="number" step="0.01" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">السعر المخفض</label>
+                    <input asp-for="DiscountedPrice" type="number" step="0.01" class="form-control">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">المدة التقديرية (أيام)</label>
+                    <input asp-for="EstimatedDays" type="number" class="form-control">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">أيقونة (Font Awesome)</label>
+                    <input asp-for="IconClass" class="form-control" placeholder="fas fa-file-alt">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">الترتيب</label>
+                    <input asp-for="SortOrder" type="number" class="form-control">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">وصف بالعربية</label>
+                    <textarea asp-for="DescriptionAr" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">وصف بالفرنسية</label>
+                    <textarea asp-for="DescriptionFr" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">الوثائق المطلوبة (عربي)</label>
+                    <textarea asp-for="RequiredDocumentsAr" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">الوثائق المطلوبة (فرنسي)</label>
+                    <textarea asp-for="RequiredDocumentsFr" class="form-control" rows="3"></textarea>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex gap-4 flex-wrap">
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox">
+                            <label asp-for="IsActive" class="form-check-label">نشط</label>
+                        </div>
+                        <div class="form-check">
+                            <input asp-for="IsFeatured" class="form-check-input" type="checkbox">
+                            <label asp-for="IsFeatured" class="form-check-label">مميز</label>
+                        </div>
+                        <div class="form-check">
+                            <input asp-for="AllowOnlineRequest" class="form-check-input" type="checkbox">
+                            <label asp-for="AllowOnlineRequest" class="form-check-label">طلب عبر الإنترنت</label>
+                        </div>
+                        <div class="form-check">
+                            <input asp-for="AllowAppointment" class="form-check-input" type="checkbox">
+                            <label asp-for="AllowAppointment" class="form-check-label">حجز موعد</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-flex gap-3 mt-4">
+                <button type="submit" class="btn btn-morocco px-5">
+                    <i class="fas fa-save me-2"></i>حفظ الخدمة
+                </button>
+                <a href="/admin/services" class="btn btn-outline-secondary px-4">إلغاء</a>
+            </div>
+        </form>
+    </div>
+</div>

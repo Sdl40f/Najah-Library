@@ -1,0 +1,215 @@
+@model TrackRequestViewModel
+@{
+    ViewData["Title"] = "تتبع الطلب";
+    Layout = "_Layout";
+}
+
+<div class="page-header bg-morocco-gradient text-white py-5">
+    <div class="container">
+        <h1 class="fw-bold"><i class="fas fa-satellite-dish me-3"></i>تتبع طلبك</h1>
+        <p class="lead mb-0">أدخل رقم التتبع لمعرفة حالة طلبك في الوقت الفعلي</p>
+    </div>
+</div>
+
+<section class="py-5">
+    <div class="container">
+        <!-- Search Form -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-lg-7">
+                <div class="card border-0 shadow-lg">
+                    <div class="card-body p-4">
+                        <form method="get" class="d-flex gap-3">
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text bg-white border-end-0">
+                                    <i class="fas fa-hashtag text-morocco"></i>
+                                </span>
+                                <input name="trackingNumber" value="@Model.TrackingNumber" type="text" class="form-control border-start-0"
+                                       placeholder="أدخل رقم التتبع (مثال: SA202500001)" required>
+                            </div>
+                            <button type="submit" class="btn btn-morocco btn-lg px-4">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Searched)
+        {
+            @if (Model.Request == null)
+            {
+                <div class="text-center py-4">
+                    <div class="alert alert-warning d-inline-block px-5 py-4">
+                        <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3 d-block"></i>
+                        <h5>لم يتم العثور على طلب بهذا الرقم</h5>
+                        <p class="text-muted mb-0">تأكد من رقم التتبع أو تواصل معنا للمساعدة</p>
+                    </div>
+                </div>
+            }
+            else
+            {
+                var r = Model.Request;
+                var (statusClass, statusIcon, statusLabel) = r.Status switch
+                {
+                    RequestStatus.New => ("primary", "fas fa-plus-circle", "جديد"),
+                    RequestStatus.UnderReview => ("info", "fas fa-eye", "قيد المراجعة"),
+                    RequestStatus.Pending => ("warning", "fas fa-hourglass-half", "في الانتظار"),
+                    RequestStatus.InProgress => ("morocco text-white", "fas fa-cog fa-spin", "قيد الإنجاز"),
+                    RequestStatus.Completed => ("success", "fas fa-check-circle", "مكتمل"),
+                    RequestStatus.Rejected => ("danger", "fas fa-times-circle", "مرفوض"),
+                    _ => ("secondary", "fas fa-minus", "ملغى")
+                };
+
+                <div class="row justify-content-center">
+                    <div class="col-lg-9">
+                        <!-- Status Banner -->
+                        <div class="card border-0 shadow-lg mb-4 overflow-hidden">
+                            <div class="card-header bg-@statusClass py-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="@statusIcon fa-3x"></i>
+                                    <div>
+                                        <h3 class="mb-1 fw-bold">@statusLabel</h3>
+                                        <p class="mb-0 opacity-75">طلب رقم: <strong>@r.TrackingNumber</strong></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="info-item">
+                                            <label class="text-muted small">الخدمة المطلوبة</label>
+                                            <p class="fw-bold mb-0">@r.Service.NameAr</p>
+                                            <small class="text-muted">@r.Service.Category?.NameAr</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="info-item">
+                                            <label class="text-muted small">التكلفة</label>
+                                            <p class="fw-bold text-morocco mb-0">@r.ServicePrice.ToString("N0") درهم</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <div class="info-item">
+                                            <label class="text-muted small">تاريخ الطلب</label>
+                                            <p class="fw-bold mb-0">@r.CreatedAt.ToString("dd/MM/yyyy")</p>
+                                        </div>
+                                    </div>
+                                    @if (r.EstimatedCompletionAt.HasValue && r.Status != RequestStatus.Completed)
+                                    {
+                                        <div class="col-12">
+                                            <div class="alert alert-info mb-0">
+                                                <i class="fas fa-calendar-check me-2"></i>
+                                                تاريخ الإنجاز المتوقع: <strong>@r.EstimatedCompletionAt.Value.ToString("dd/MM/yyyy")</strong>
+                                            </div>
+                                        </div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(r.AdminNotes))
+                                    {
+                                        <div class="col-12">
+                                            <div class="alert alert-light border mb-0">
+                                                <i class="fas fa-comment-alt me-2 text-morocco"></i>
+                                                <strong>ملاحظة:</strong> @r.AdminNotes
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Stepper -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-route text-morocco me-2"></i>مسار الطلب
+                            </div>
+                            <div class="card-body">
+                                <div class="timeline-track">
+                                    @{
+                                        var allStatuses = new[] {
+                                            (RequestStatus.New, "تم إنشاء الطلب", "fas fa-plus"),
+                                            (RequestStatus.UnderReview, "قيد المراجعة", "fas fa-eye"),
+                                            (RequestStatus.InProgress, "قيد الإنجاز", "fas fa-cog"),
+                                            (RequestStatus.Completed, "مكتمل", "fas fa-check")
+                                        };
+                                        var currentIndex = Array.FindIndex(allStatuses, s => s.Item1 == r.Status);
+                                    }
+                                    @foreach (var (status, label, icon) in allStatuses)
+                                    {
+                                        var idx = Array.FindIndex(allStatuses, s => s.Item1 == status);
+                                        var isDone = idx <= currentIndex && r.Status != RequestStatus.Rejected;
+                                        var isCurrent = status == r.Status;
+                                        <div class="timeline-step @(isDone ? "done" : "") @(isCurrent ? "current" : "")">
+                                            <div class="step-dot"><i class="@icon"></i></div>
+                                            <div class="step-label">@label</div>
+                                            @if (idx < allStatuses.Length - 1)
+                                            {
+                                                <div class="step-line @(isDone && !isCurrent ? "done" : "")"></div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- History -->
+                        @if (r.StatusHistory.Any())
+                        {
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-header bg-white fw-bold">
+                                    <i class="fas fa-history text-morocco me-2"></i>سجل التحديثات
+                                </div>
+                                <div class="card-body">
+                                    @foreach (var h in r.StatusHistory.OrderByDescending(x => x.ChangedAt))
+                                    {
+                                        <div class="d-flex gap-3 mb-3">
+                                            <div class="flex-shrink-0">
+                                                <span class="badge bg-morocco-light text-morocco">@h.ChangedAt.ToString("dd/MM")</span>
+                                            </div>
+                                            <div>
+                                                <strong class="small">@(h.Status switch {
+                                                    RequestStatus.New => "إنشاء الطلب",
+                                                    RequestStatus.UnderReview => "قيد المراجعة",
+                                                    RequestStatus.InProgress => "قيد الإنجاز",
+                                                    RequestStatus.Completed => "مكتمل",
+                                                    RequestStatus.Rejected => "مرفوض",
+                                                    _ => h.Status.ToString()
+                                                })</strong>
+                                                @if (!string.IsNullOrEmpty(h.Note))
+                                                {
+                                                    <p class="text-muted small mb-0">@h.Note</p>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <!-- Tips -->
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <div class="row g-3">
+                        @foreach (var (icon, title, desc) in new[] {
+                            ("fas fa-envelope", "تحقق من بريدك", "رقم التتبع يُرسل عبر البريد الإلكتروني فور إنشاء الطلب"),
+                            ("fas fa-user", "سجل دخولك", "عبر حسابك يمكنك رؤية جميع طلباتك"),
+                            ("fas fa-phone", "تواصل معنا", "إذا فقدت رقم التتبع اتصل بنا على 0522-000-001") })
+                        {
+                            <div class="col-md-4 text-center">
+                                <div class="card border-0 shadow-sm h-100 p-3">
+                                    <i class="@icon fa-2x text-morocco mb-3"></i>
+                                    <h6 class="fw-bold">@title</h6>
+                                    <p class="text-muted small">@desc</p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>

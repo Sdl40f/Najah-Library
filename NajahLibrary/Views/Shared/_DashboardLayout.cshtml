@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — لوحة التحكم | مكتبي برو</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="dashboard-body">
+    <div class="dashboard-wrapper">
+        @await Html.PartialAsync("_Sidebar")
+
+        <div class="dashboard-main" id="dashboardMain">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <i class="fa fa-bars"></i>
+                    </button>
+                    <div class="page-title">
+                        <h1>@ViewData["PageTitle"]</h1>
+                        <p>@ViewData["PageSubtitle"]</p>
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="topbar-clock" id="topbarClock"></div>
+                    <div class="topbar-user">
+                        <div class="user-avatar">م</div>
+                        <div class="user-info">
+                            <span class="user-name">مدير النظام</span>
+                            <span class="user-role">Administrator</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content -->
+            <main class="dashboard-content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+    @if (TempData["Success"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="success" data-sa-toast-msg="@TempData["Success"]"></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="error" data-sa-toast-msg="@TempData["Error"]"></div>
+    }
+    @if (TempData["Warning"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="warning" data-sa-toast-msg="@TempData["Warning"]"></div>
+    }
+    @if (TempData["Info"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="info" data-sa-toast-msg="@TempData["Info"]"></div>
+    }
+    <style>
+        #toastContainer { position: fixed; top: 1rem; right: 1rem; z-index: 9999; width: 340px; }
+        .sa-toast { border-radius: 14px; border: none; box-shadow: 0 8px 32px rgba(0,0,0,.2); margin-bottom: .6rem; overflow: hidden; display: flex; align-items: center; padding: .85rem 1rem; font-family: var(--font, 'Cairo', sans-serif); font-size: .9rem; font-weight: 600; color: #fff; animation: saToastIn .3s ease-out; cursor: default; }
+        .sa-toast.toast-success { background: #16a34a; }
+        .sa-toast.toast-error   { background: #C41E3A; }
+        .sa-toast.toast-warning { background: #d97706; }
+        .sa-toast.toast-info    { background: #0284c7; }
+        .sa-toast .sa-toast-msg { flex: 1; }
+        .sa-toast .sa-toast-close { background: none; border: none; color: rgba(255,255,255,.8); font-size: 1.1rem; cursor: pointer; padding: 0 0 0 .75rem; }
+        .sa-toast .sa-toast-close:hover { color: #fff; }
+        @@keyframes saToastIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+    </style>
+    <script>
+        window.showToast = function (message, type, duration) {
+            if (!message) return;
+            type = type || 'success';
+            duration = duration !== undefined ? duration : 5000;
+            var container = document.getElementById('toastContainer');
+            if (!container) return;
+            var icons = { success: '✔', error: '✖', warning: '⚠', info: 'ℹ' };
+            var el = document.createElement('div');
+            el.className = 'sa-toast toast-' + type;
+            el.innerHTML = '<span class="sa-toast-msg">' + (icons[type] || '') + ' ' + message + '</span>'
+                         + '<button class="sa-toast-close" onclick="this.parentElement.remove()">×</button>';
+            container.appendChild(el);
+            setTimeout(function () { if (el.parentElement) el.remove(); }, duration);
+        };
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('[data-sa-toast]').forEach(function (el) {
+                showToast(el.dataset.saToastMsg, el.dataset.saToastType);
+            });
+        });
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

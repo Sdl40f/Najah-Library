@@ -1,0 +1,131 @@
+@model AppointmentListViewModel
+@using SmartAdmin.Domain.Enums
+@{
+    ViewData["Title"] = "إدارة المواعيد";
+    ViewData["BreadcrumbTitle"] = "المواعيد";
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0"><i class="fas fa-calendar-alt text-morocco me-2"></i>إدارة المواعيد</h5>
+    <span class="badge bg-morocco fs-6">@Model.Appointments.Count() موعد</span>
+</div>
+
+<!-- Date Filter -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body py-3">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small text-muted mb-1">اختر التاريخ</label>
+                <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-morocco w-100"><i class="fas fa-filter me-1"></i>عرض</button>
+            </div>
+            <div class="col-md-2">
+                <a href="/admin/appointments" class="btn btn-outline-secondary w-100">اليوم</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Appointments Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>العميل</th>
+                        <th>الخدمة</th>
+                        <th>الوقت</th>
+                        <th>المدة</th>
+                        <th>الحالة</th>
+                        <th>الموظف</th>
+                        <th>ملاحظات</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Appointments.Any())
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center py-5 text-muted">
+                                <i class="fas fa-calendar-times fa-2x mb-2 d-block"></i>
+                                لا توجد مواعيد في هذا اليوم
+                            </td>
+                        </tr>
+                    }
+                    @foreach (var a in Model.Appointments)
+                    {
+                        var (badgeClass, statusLabel) = a.Status switch {
+                            AppointmentStatus.Pending   => ("warning",   "قيد الانتظار"),
+                            AppointmentStatus.Confirmed => ("success",   "مؤكد"),
+                            AppointmentStatus.Cancelled => ("danger",    "ملغى"),
+                            AppointmentStatus.Completed => ("primary",   "مكتمل"),
+                            AppointmentStatus.NoShow    => ("secondary", "لم يحضر"),
+                            _                           => ("secondary", "غير معروف")
+                        };
+                        <tr>
+                            <td class="text-muted small">@a.Id</td>
+                            <td>
+                                <div class="fw-semibold small">@a.Client?.User?.FullName</div>
+                                <div class="text-muted" style="font-size:.75rem">@a.Client?.User?.PhoneNumber</div>
+                            </td>
+                            <td class="small fw-semibold">@a.Service?.NameAr</td>
+                            <td class="fw-bold text-morocco">@a.AppointmentTime.ToString(@"hh\:mm")</td>
+                            <td class="text-muted small">@a.DurationMinutes دقيقة</td>
+                            <td><span class="badge bg-@badgeClass">@statusLabel</span></td>
+                            <td class="small text-muted">@(a.Employee?.User?.FullName ?? "—")</td>
+                            <td class="small text-muted" style="max-width:160px">
+                                @if (!string.IsNullOrWhiteSpace(a.ClientNotes))
+                                {
+                                    <span title="@a.ClientNotes" class="text-truncate d-inline-block" style="max-width:120px">@a.ClientNotes</span>
+                                }
+                                else { <span>—</span> }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    @if (a.Status == AppointmentStatus.Pending)
+                                    {
+                                        <form method="post" action="/admin/appointments/@a.Id/confirm" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-xs btn-success" title="تأكيد">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" action="/admin/appointments/@a.Id/cancel" class="d-inline"
+                                              onsubmit="return confirmCancel(this)">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="reason" value="إلغاء من قبل الإدارة">
+                                            <button type="submit" class="btn btn-xs btn-danger" title="إلغاء">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function confirmCancel(form) {
+            return confirm('هل أنت متأكد من إلغاء هذا الموعد؟');
+        }
+    </script>
+}

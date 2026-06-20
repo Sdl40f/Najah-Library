@@ -1,0 +1,7 @@
+/* home.css — Extra styles specific to the landing page */
+
+/* Override body padding for hero */
+body { padding-top: 0; }
+
+/* Hero canvas pointer events */
+.hero-canvas { pointer-events: none; }

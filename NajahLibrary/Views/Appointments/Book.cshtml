@@ -1,0 +1,281 @@
+@model SmartAdmin.ViewModels.BookAppointmentViewModel
+@{
+    ViewData["Title"] = "حجز موعد";
+    Layout = "_Layout";
+}
+
+@section Styles {
+<style>
+    .appt-hero { background: linear-gradient(135deg, #1a1a2e, #C41E3A); padding: 44px 0; color: #fff; }
+    .step-card  { border-radius: 18px; border: 0; box-shadow: 0 6px 28px rgba(0,0,0,.08); }
+    .section-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #888; margin-bottom: 10px; }
+    .slot-btn { border: 2px solid #dee2e6; border-radius: 10px; padding: 8px 14px; font-size: .85rem; cursor: pointer; transition: all .2s; background: #fff; }
+    .slot-btn:hover, .slot-btn.active { border-color: #C41E3A; background: #C41E3A; color: #fff; }
+    .slot-btn.active { font-weight: 700; }
+    .btn-submit { background: linear-gradient(135deg, #C41E3A, #8B0000); color: #fff; border: none; border-radius: 50px; padding: 14px 36px; font-size: 1.05rem; font-weight: 700; transition: all .3s; }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,30,58,.4); color: #fff; }
+    .btn-submit:disabled { opacity: .6; transform: none; box-shadow: none; }
+    .info-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; font-size: .9rem; }
+    .info-row:last-child { border: none; }
+    .info-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .85rem; }
+    .slots-loader { display: none; }
+</style>
+}
+
+<!-- Hero -->
+<div class="appt-hero">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0" style="font-size:.82rem; opacity:.8;">
+                <li class="breadcrumb-item"><a href="/" class="text-white text-decoration-none">الرئيسية</a></li>
+                <li class="breadcrumb-item active text-white">حجز موعد</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-3">
+            <div style="background:rgba(255,255,255,.15); border-radius:14px; width:58px; height:58px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">
+                <i class="fas fa-calendar-check"></i>
+            </div>
+            <div>
+                <h2 class="fw-bold mb-0">حجز موعد</h2>
+                <small class="opacity-75">اختر الخدمة والتاريخ والساعة المناسبة لك</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="py-5" style="background:#f8f9fa; min-height:55vh;">
+    <div class="container">
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="row g-4">
+
+            <!-- Form -->
+            <div class="col-lg-8">
+                <form asp-action="Book" asp-controller="Appointments" method="post" id="apptForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="hiddenTime" name="AppointmentTime" value="">
+
+                    <!-- Step 1: Service -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label"><i class="fas fa-concierge-bell me-1"></i> الخطوة 1 — اختر الخدمة</p>
+                            <select asp-for="ServiceId" class="form-select form-select-lg rounded-3" id="serviceSelect">
+                                <option value="">-- اختر خدمة --</option>
+                                @foreach (var svc in Model.AvailableServices)
+                                {
+                                    <option value="@svc.Id">@svc.NameAr</option>
+                                }
+                            </select>
+                            <span asp-validation-for="ServiceId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Date -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label"><i class="fas fa-calendar-alt me-1"></i> الخطوة 2 — اختر التاريخ</p>
+                            <input asp-for="AppointmentDate" type="date" class="form-control form-control-lg rounded-3" id="dateInput"
+                                   min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Time Slots -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label"><i class="fas fa-clock me-1"></i> الخطوة 3 — اختر الساعة</p>
+                            <div class="slots-loader text-center py-3" id="slotsLoader">
+                                <div class="spinner-border text-danger" role="status"></div>
+                                <div class="mt-2 text-muted small">جاري تحميل المواعيد المتاحة...</div>
+                            </div>
+                            <div id="slotsContainer">
+                                @if (Model.AvailableSlots.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @foreach (var slot in Model.AvailableSlots)
+                                        {
+                                            <button type="button" class="slot-btn" data-time="@slot.ToString(@"hh\:mm\:ss")">
+                                                @slot.ToString(@"hh\:mm")
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <p class="text-muted mb-0"><i class="fas fa-info-circle me-1"></i> اختر الخدمة والتاريخ لعرض المواعيد المتاحة</p>
+                                }
+                            </div>
+                            <span asp-validation-for="AppointmentTime" class="text-danger small d-block mt-2"></span>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Notes -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label"><i class="fas fa-sticky-note me-1"></i> الخطوة 4 — ملاحظات (اختياري)</p>
+                            <textarea asp-for="Notes" class="form-control rounded-3" rows="3"
+                                      maxlength="500" placeholder="أي تفاصيل إضافية أو طلبات خاصة..."
+                                      style="resize:none;"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 flex-wrap">
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            <i class="fas fa-calendar-check me-2"></i>تأكيد الحجز
+                        </button>
+                        <a href="/" class="btn btn-outline-secondary rounded-pill px-4">
+                            <i class="fas fa-arrow-right me-2"></i>رجوع
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <div class="card step-card p-4" style="position:sticky; top:80px;">
+                    <p class="section-label mb-3">ملخص الحجز</p>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="fas fa-concierge-bell"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">الخدمة</div>
+                            <div class="fw-bold" style="font-size:.88rem;" id="summaryService">—</div>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">التاريخ</div>
+                            <div class="fw-bold" style="font-size:.88rem;" id="summaryDate">—</div>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">الساعة</div>
+                            <div class="fw-bold" style="font-size:.88rem;" id="summaryTime">—</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top">
+                        <div class="d-flex align-items-start gap-2 text-muted small mb-2">
+                            <i class="fas fa-info-circle text-danger mt-1"></i>
+                            <span>يمكنك إلغاء الموعد قبل 24 ساعة من موعده.</span>
+                        </div>
+                        <div class="d-flex align-items-start gap-2 text-muted small">
+                            <i class="fas fa-bell text-warning mt-1"></i>
+                            <span>ستتلقى تأكيداً فور قبول الموعد من قِبل الفريق.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    const serviceSelect = document.getElementById('serviceSelect');
+    const dateInput     = document.getElementById('dateInput');
+    const slotsLoader   = document.getElementById('slotsLoader');
+    const slotsContainer = document.getElementById('slotsContainer');
+    const hiddenTime    = document.getElementById('hiddenTime');
+    const summaryService = document.getElementById('summaryService');
+    const summaryDate    = document.getElementById('summaryDate');
+    const summaryTime    = document.getElementById('summaryTime');
+
+    function updateSummary() {
+        const svcText = serviceSelect.options[serviceSelect.selectedIndex]?.text;
+        summaryService.textContent = serviceSelect.value ? svcText : '—';
+        summaryDate.textContent = dateInput.value
+            ? new Date(dateInput.value).toLocaleDateString('ar-MA', { weekday:'long', year:'numeric', month:'long', day:'numeric' })
+            : '—';
+    }
+
+    async function loadSlots() {
+        const serviceId = serviceSelect.value;
+        const date = dateInput.value;
+        if (!serviceId || !date) return;
+
+        slotsLoader.style.display = 'block';
+        slotsContainer.innerHTML = '';
+        hiddenTime.value = '';
+        summaryTime.textContent = '—';
+
+        try {
+            const res = await fetch(`/appointments/getslots?serviceId=${serviceId}&date=${date}`);
+            const slots = await res.json();
+            slotsLoader.style.display = 'none';
+
+            if (!slots.length) {
+                slotsContainer.innerHTML = '<p class="text-muted mb-0"><i class="fas fa-calendar-times me-1 text-danger"></i> لا توجد مواعيد متاحة في هذا اليوم</p>';
+                return;
+            }
+
+            const wrap = document.createElement('div');
+            wrap.className = 'd-flex flex-wrap gap-2';
+            slots.forEach(s => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'slot-btn';
+                btn.textContent = s;
+                btn.dataset.time = s + ':00';
+                btn.addEventListener('click', () => selectSlot(btn, s));
+                wrap.appendChild(btn);
+            });
+            slotsContainer.appendChild(wrap);
+        } catch {
+            slotsLoader.style.display = 'none';
+            slotsContainer.innerHTML = '<p class="text-danger small"><i class="fas fa-exclamation-triangle me-1"></i> خطأ في تحميل المواعيد</p>';
+        }
+    }
+
+    function selectSlot(btn, time) {
+        document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        hiddenTime.value = btn.dataset.time;
+        summaryTime.textContent = time;
+    }
+
+    serviceSelect.addEventListener('change', () => { updateSummary(); loadSlots(); });
+    dateInput.addEventListener('change', () => { updateSummary(); loadSlots(); });
+
+    // Wire existing slot buttons (server-rendered on page load)
+    document.querySelectorAll('.slot-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectSlot(btn, btn.textContent.trim()));
+    });
+
+    updateSummary();
+
+    document.getElementById('apptForm').addEventListener('submit', function (e) {
+        if (!hiddenTime.value) {
+            e.preventDefault();
+            if (window.showToast) showToast('يرجى اختيار ساعة الموعد', 'warning');
+            return;
+        }
+        const sb = document.getElementById('submitBtn');
+        sb.disabled = true;
+        sb.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>جاري الحجز...';
+    });
+</script>
+}

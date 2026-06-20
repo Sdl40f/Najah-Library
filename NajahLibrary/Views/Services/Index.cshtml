@@ -1,0 +1,141 @@
+@model ServicesIndexViewModel
+@{
+    ViewData["Title"] = "خدماتنا";
+    Layout = "_Layout";
+}
+
+<!-- Page Header -->
+<div class="page-header bg-morocco-gradient text-white py-5">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-2">
+                <li class="breadcrumb-item"><a href="/" class="text-white-50">الرئيسية</a></li>
+                <li class="breadcrumb-item active text-white">الخدمات</li>
+            </ol>
+        </nav>
+        <h1 class="display-5 fw-bold mb-2">جميع خدماتنا</h1>
+        <p class="lead mb-0">أكثر من 29 خدمة إدارية ورقمية متاحة في المغرب</p>
+    </div>
+</div>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row g-4">
+            <!-- Filters Sidebar -->
+            <div class="col-lg-3">
+                <div class="card border-0 shadow-sm sticky-top" style="top:80px">
+                    <div class="card-header bg-white fw-bold border-0">
+                        <i class="fas fa-filter text-morocco me-2"></i>تصفية الخدمات
+                    </div>
+                    <div class="card-body">
+                        <form method="get">
+                            <div class="mb-3">
+                                <input name="q" value="@Model.SearchQuery" type="search" class="form-control" placeholder="ابحث عن خدمة...">
+                            </div>
+                            <h6 class="fw-bold mb-2">الأقسام</h6>
+                            <div class="list-group list-group-flush">
+                                <a href="/services" class="list-group-item list-group-item-action @(Model.SelectedCategoryId == null ? "active bg-morocco text-white" : "")">
+                                    <i class="fas fa-th-large me-2"></i>جميع الخدمات
+                                    <span class="badge @(Model.SelectedCategoryId == null ? "bg-white text-morocco" : "bg-light text-dark") float-start">@Model.TotalCount</span>
+                                </a>
+                                @foreach (var cat in Model.Categories)
+                                {
+                                    <a href="/services?categoryId=@cat.Id" class="list-group-item list-group-item-action @(Model.SelectedCategoryId == cat.Id ? "active bg-morocco text-white" : "")">
+                                        <i class="@cat.IconClass me-2" style="color:@(Model.SelectedCategoryId == cat.Id ? "white" : cat.ColorHex)"></i>
+                                        @cat.NameAr
+                                        <span class="badge @(Model.SelectedCategoryId == cat.Id ? "bg-white text-morocco" : "bg-light text-dark") float-start">@cat.Services.Count</span>
+                                    </a>
+                                }
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services Grid -->
+            <div class="col-lg-9">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h6 class="text-muted mb-0">عرض @Model.Services.Count() خدمة</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" id="gridView"><i class="fas fa-th"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary" id="listView"><i class="fas fa-list"></i></button>
+                    </div>
+                </div>
+
+                @if (!Model.Services.Any())
+                {
+                    <div class="text-center py-5">
+                        <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">لا توجد خدمات مطابقة</h4>
+                        <a href="/services" class="btn btn-morocco mt-3">عرض جميع الخدمات</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="row g-4" id="servicesGrid">
+                        @foreach (var s in Model.Services)
+                        {
+                            <div class="col-md-6 col-xl-4">
+                                <div class="service-card h-100 position-relative">
+                                    @if (s.IsFeatured)
+                                    {
+                                        <span class="badge bg-gold position-absolute top-0 start-0 m-2">مميزة</span>
+                                    }
+                                    @if (s.DiscountedPrice.HasValue)
+                                    {
+                                        <span class="badge bg-danger position-absolute top-0 end-0 m-2">خصم</span>
+                                    }
+                                    <div class="service-icon-wrap">
+                                        @if (s.Category != null)
+                                        {
+                                            <i class="@s.Category.IconClass fa-2x" style="color:@s.Category.ColorHex"></i>
+                                        }
+                                    </div>
+                                    <h6 class="fw-bold mt-3">@s.NameAr</h6>
+                                    <p class="text-muted small mb-0">@s.NameFr</p>
+                                    @if (!string.IsNullOrEmpty(s.DescriptionAr))
+                                    {
+                                        <p class="small text-muted mt-2">@s.DescriptionAr.Substring(0, Math.Min(80, s.DescriptionAr.Length))...</p>
+                                    }
+                                    <div class="service-footer mt-auto pt-3 border-top">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <div>
+                                                @if (s.DiscountedPrice.HasValue)
+                                                {
+                                                    <span class="text-decoration-line-through text-muted small me-1">@s.Price.ToString("N0")</span>
+                                                    <strong class="text-morocco">@s.DiscountedPrice.Value.ToString("N0") درهم</strong>
+                                                }
+                                                else
+                                                {
+                                                    <strong class="text-morocco">@s.Price.ToString("N0") درهم</strong>
+                                                }
+                                            </div>
+                                            <span class="badge bg-light text-muted"><i class="fas fa-clock me-1"></i>@s.EstimatedDays أيام</span>
+                                        </div>
+                                        @if (s.AverageRating > 0)
+                                        {
+                                            <div class="mb-2">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    <i class="fas fa-star @(i <= s.AverageRating ? "text-gold" : "text-muted") small"></i>
+                                                }
+                                                <small class="text-muted ms-1">(@s.AverageRating.ToString("F1"))</small>
+                                            </div>
+                                        }
+                                        <div class="d-flex gap-2">
+                                            <a href="/services/@s.Id" class="btn btn-outline-morocco btn-sm flex-fill">التفاصيل</a>
+                                            @if (User.Identity?.IsAuthenticated == true && s.AllowOnlineRequest)
+                                            {
+                                                <a href="/requests/new?serviceId=@s.Id" class="btn btn-morocco btn-sm flex-fill">اطلب الآن</a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

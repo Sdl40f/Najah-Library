@@ -1,0 +1,313 @@
+@model SmartAdmin.Domain.Entities.ServiceRequest
+@using SmartAdmin.Domain.Enums
+@{
+    ViewData["Title"] = "تفاصيل الطلب #" + Model.TrackingNumber;
+    ViewData["BreadcrumbTitle"] = "تفاصيل الطلب";
+    Layout = "_AdminLayout";
+
+    var employees = ViewBag.Employees as IEnumerable<SmartAdmin.Domain.Entities.Employee> ?? [];
+
+    (string cls, string label) StatusBadge(RequestStatus s) => s switch {
+        RequestStatus.New         => ("primary",   "جديد"),
+        RequestStatus.UnderReview => ("info",      "قيد المراجعة"),
+        RequestStatus.Pending     => ("warning",   "معلق"),
+        RequestStatus.InProgress  => ("warning",   "قيد الإنجاز"),
+        RequestStatus.Completed   => ("success",   "مكتمل"),
+        RequestStatus.Rejected    => ("danger",    "مرفوض"),
+        RequestStatus.Cancelled   => ("secondary", "ملغى"),
+        _                         => ("secondary", "غير معروف")
+    };
+    var (badgeCls, badgeLabel) = StatusBadge(Model.Status);
+}
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="/admin/requests" class="btn btn-sm btn-outline-secondary me-2">
+            <i class="fas fa-arrow-right me-1"></i>رجوع
+        </a>
+        <h5 class="d-inline fw-bold">
+            <i class="fas fa-file-alt text-morocco me-2"></i>
+            طلب رقم: <code class="text-morocco">@Model.TrackingNumber</code>
+        </h5>
+    </div>
+    <span class="badge bg-@badgeCls fs-6">@badgeLabel</span>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4">
+
+    <!-- Left column: request info + files -->
+    <div class="col-lg-7">
+
+        <!-- Request Info -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold border-bottom py-3">
+                <i class="fas fa-info-circle text-morocco me-2"></i>معلومات الطلب
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">العميل</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.Client?.User?.FullName</dd>
+
+                    <dt class="col-sm-4 text-muted">الهاتف</dt>
+                    <dd class="col-sm-8">@(Model.Client?.User?.PhoneNumber ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted">الخدمة</dt>
+                    <dd class="col-sm-8">@Model.Service?.NameAr</dd>
+
+                    <dt class="col-sm-4 text-muted">المبلغ</dt>
+                    <dd class="col-sm-8 fw-bold text-morocco">@Model.ServicePrice.ToString("N0") ر.س</dd>
+
+                    <dt class="col-sm-4 text-muted">تاريخ الإنشاء</dt>
+                    <dd class="col-sm-8">@Model.CreatedAt.ToString("dd/MM/yyyy hh:mm tt")</dd>
+
+                    @if (Model.EstimatedCompletionAt.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">الموعد المتوقع</dt>
+                        <dd class="col-sm-8">@Model.EstimatedCompletionAt.Value.ToString("dd/MM/yyyy")</dd>
+                    }
+
+                    @if (Model.CompletedAt.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">تاريخ الإنجاز</dt>
+                        <dd class="col-sm-8 text-success">@Model.CompletedAt.Value.ToString("dd/MM/yyyy")</dd>
+                    }
+
+                    <dt class="col-sm-4 text-muted">الموظف المعين</dt>
+                    <dd class="col-sm-8">@(Model.AssignedEmployee?.User?.FullName ?? "—")</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ClientNotes))
+                    {
+                        <dt class="col-sm-4 text-muted">ملاحظات العميل</dt>
+                        <dd class="col-sm-8 fst-italic">@Model.ClientNotes</dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.RejectionReason))
+                    {
+                        <dt class="col-sm-4 text-muted">سبب الرفض</dt>
+                        <dd class="col-sm-8 text-danger">@Model.RejectionReason</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <!-- Attached Files -->
+        @if (Model.Files.Any())
+        {
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold border-bottom py-3">
+                    <i class="fas fa-paperclip text-morocco me-2"></i>الملفات المرفقة
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var file in Model.Files)
+                    {
+                        var fIcon = file.ContentType == "application/pdf"   ? "fa-file-pdf text-danger"
+                                  : file.ContentType.StartsWith("image")    ? "fa-file-image text-primary"
+                                  :                                            "fa-file-word text-info";
+                        <li class="list-group-item d-flex align-items-center gap-3 py-3">
+                            <i class="fas @fIcon fa-lg" style="width:20px; text-align:center;"></i>
+                            <a href="#"
+                               data-url="/uploads/requests/@file.FileName"
+                               data-name="@file.OriginalFileName"
+                               data-type="@file.ContentType"
+                               class="file-preview-link text-decoration-none flex-grow-1 small fw-semibold">
+                                @file.OriginalFileName
+                            </a>
+                            <a href="/uploads/requests/@file.FileName" download="@file.OriginalFileName"
+                               class="btn btn-sm btn-outline-secondary" title="تحميل">
+                                <i class="fas fa-download"></i>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <!-- Payment & Review -->
+        @if (Model.Payment != null)
+        {
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold border-bottom py-3">
+                    <i class="fas fa-credit-card text-morocco me-2"></i>بيانات الدفع
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">المبلغ</dt>
+                        <dd class="col-sm-8 fw-bold">@Model.Payment.Amount.ToString("N0") ر.س</dd>
+                        <dt class="col-sm-4 text-muted">الحالة</dt>
+                        <dd class="col-sm-8">@Model.Payment.Status</dd>
+                    </dl>
+                </div>
+            </div>
+        }
+
+    </div>
+
+    <!-- Right column: actions + history -->
+    <div class="col-lg-5">
+
+        <!-- Update Status -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white fw-semibold border-bottom py-3">
+                <i class="fas fa-exchange-alt text-morocco me-2"></i>تحديث الحالة
+            </div>
+            <div class="card-body">
+                <form method="post" action="/admin/requests/@Model.Id/status">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">الحالة الجديدة</label>
+                        <select name="status" class="form-select">
+                            @foreach (RequestStatus s in Enum.GetValues<RequestStatus>())
+                            {
+                                var (_, lbl) = StatusBadge(s);
+                                if (Model.Status == s)
+                                {
+                                    <option value="@((int)s)" selected>@lbl</option>
+                                }
+                                else
+                                {
+                                    <option value="@((int)s)">@lbl</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted">ملاحظة (اختياري)</label>
+                        <textarea name="note" class="form-control" rows="2" placeholder="أضف ملاحظة..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-morocco w-100">
+                        <i class="fas fa-save me-1"></i>حفظ التغيير
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Assign Employee (Admin only) -->
+        @if (User.IsInRole("Admin"))
+        {
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white fw-semibold border-bottom py-3">
+                    <i class="fas fa-user-tie text-morocco me-2"></i>تعيين موظف
+                </div>
+                <div class="card-body">
+                    <form method="post" action="/admin/requests/@Model.Id/assign">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <select name="employeeId" class="form-select">
+                                <option value="">-- اختر موظفاً --</option>
+                                @foreach (var emp in employees)
+                                {
+                                    if (Model.AssignedEmployeeId == emp.Id)
+                                    {
+                                        <option value="@emp.Id" selected>@emp.User?.FullName (@emp.Position)</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@emp.Id">@emp.User?.FullName (@emp.Position)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-outline-morocco w-100">
+                            <i class="fas fa-user-check me-1"></i>تعيين
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Status History Timeline -->
+        @if (Model.StatusHistory.Any())
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold border-bottom py-3">
+                    <i class="fas fa-history text-morocco me-2"></i>سجل الحالات
+                </div>
+                <div class="card-body p-3">
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var h in Model.StatusHistory.OrderByDescending(x => x.ChangedAt))
+                        {
+                            var (hCls, hLbl) = StatusBadge(h.Status);
+                            <li class="d-flex gap-3 mb-3">
+                                <div class="mt-1">
+                                    <span class="badge bg-@hCls">@hLbl</span>
+                                </div>
+                                <div class="small">
+                                    <div class="text-muted">@h.ChangedAt.ToString("dd/MM/yyyy hh:mm tt")</div>
+                                    @if (!string.IsNullOrWhiteSpace(h.Note))
+                                    {
+                                        <div class="fst-italic text-secondary mt-1">@h.Note</div>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
+
+    </div>
+</div>
+
+<!-- ── File Viewer Modal ── -->
+<div class="modal fade" id="fileViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:16px; overflow:hidden;">
+            <div class="modal-header border-bottom py-3 px-4">
+                <h6 class="modal-title fw-bold text-truncate" id="fileViewerTitle" style="max-width:75%;">معاينة الملف</h6>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a id="fileViewerDownload" href="#" class="btn btn-sm btn-outline-primary" download>
+                        <i class="fas fa-download me-1"></i>تحميل
+                    </a>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+            </div>
+            <div class="modal-body p-0" id="fileViewerBody"
+                 style="min-height:75vh; display:flex; align-items:center; justify-content:center; background:#f8f9fa;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.file-preview-link').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            openFileViewer(this.dataset.url, this.dataset.name, this.dataset.type);
+        });
+    });
+
+    function openFileViewer(url, name, type) {
+        document.getElementById('fileViewerTitle').textContent = name;
+        var dl = document.getElementById('fileViewerDownload');
+        dl.href = url;
+        dl.setAttribute('download', name);
+
+        var body = document.getElementById('fileViewerBody');
+
+        if (type && type.startsWith('image/')) {
+            body.innerHTML = '<img src="' + url + '" style="max-width:100%; max-height:80vh; object-fit:contain; display:block; margin:auto; padding:20px;" />';
+        } else if (type === 'application/pdf') {
+            body.innerHTML = '<iframe src="' + url + '" style="width:100%; height:80vh; border:none; display:block;"></iframe>';
+        } else {
+            body.innerHTML =
+                '<div class="text-center py-5 px-4">' +
+                '  <i class="fas fa-file-word text-info" style="font-size:5rem;"></i>' +
+                '  <p class="mt-4 text-muted">لا يمكن معاينة هذا الملف مباشرةً في المتصفح.</p>' +
+                '  <a href="' + url + '" download="' + name + '" class="btn btn-primary mt-1">' +
+                '    <i class="fas fa-download me-2"></i>تحميل الملف' +
+                '  </a>' +
+                '</div>';
+        }
+
+        new bootstrap.Modal(document.getElementById('fileViewerModal')).show();
+    }
+</script>

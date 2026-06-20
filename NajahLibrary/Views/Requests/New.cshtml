@@ -1,0 +1,329 @@
+@model SmartAdmin.ViewModels.NewRequestViewModel
+@{
+    ViewData["Title"] = "طلب خدمة — " + Model.Service.NameAr;
+    Layout = "_Layout";
+    var price = Model.Service.DiscountedPrice ?? Model.Service.Price;
+    var hasDiscount = Model.Service.DiscountedPrice.HasValue;
+    var requiresDocuments = !string.IsNullOrWhiteSpace(Model.Service.RequiredDocumentsAr);
+}
+
+@section Styles {
+<style>
+    .req-hero { background: linear-gradient(135deg, #8B0000, #C41E3A); padding: 44px 0; color: #fff; }
+    .service-badge { background: rgba(255,255,255,.15); border-radius: 50px; padding: 4px 14px; font-size: .8rem; display: inline-block; }
+    .step-card { border-radius: 18px; border: 0; box-shadow: 0 6px 28px rgba(0,0,0,.08); }
+    .section-label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #888; margin-bottom: 10px; }
+    .docs-list li { padding: 6px 0; border-bottom: 1px dashed #eee; font-size: .9rem; }
+    .docs-list li:last-child { border: none; }
+    .drop-zone { border: 2px dashed #dee2e6; border-radius: 14px; padding: 32px; text-align: center; cursor: pointer; transition: all .2s; background: #fafafa; }
+    .drop-zone:hover, .drop-zone.dragover { border-color: #C41E3A; background: #fff5f6; }
+    .file-chip { display: inline-flex; align-items: center; gap: 6px; background: #f0f4ff; border: 1px solid #c7d7fb; border-radius: 50px; padding: 4px 10px 4px 14px; font-size: .8rem; }
+    .file-chip .rm-btn { background: none; border: none; padding: 0 0 0 2px; color: #999; cursor: pointer; font-size: .75rem; line-height: 1; transition: color .15s; }
+    .file-chip .rm-btn:hover { color: #C41E3A; }
+    .price-box { background: linear-gradient(135deg, #fff5f6, #ffe4e6); border: 1px solid #fca5a5; border-radius: 14px; padding: 16px 20px; }
+    .btn-submit { background: linear-gradient(135deg, #C41E3A, #8B0000); color: #fff; border: none; border-radius: 50px; padding: 14px 36px; font-size: 1.05rem; font-weight: 700; transition: all .3s; }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,30,58,.4); color: #fff; }
+    .btn-submit:disabled { opacity: .6; transform: none; box-shadow: none; }
+    .info-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f5f5f5; font-size: .9rem; }
+    .info-row:last-child { border: none; }
+    .info-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: .85rem; }
+</style>
+}
+
+<!-- Hero -->
+<div class="req-hero">
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0" style="font-size:.82rem; opacity:.8;">
+                <li class="breadcrumb-item"><a href="/" class="text-white text-decoration-none">الرئيسية</a></li>
+                <li class="breadcrumb-item"><a href="/services" class="text-white text-decoration-none">الخدمات</a></li>
+                <li class="breadcrumb-item active text-white">طلب جديد</li>
+            </ol>
+        </nav>
+        <div class="d-flex align-items-center gap-3">
+            <div style="background:rgba(255,255,255,.15); border-radius:14px; width:58px; height:58px; display:flex; align-items:center; justify-content:center; font-size:1.6rem; flex-shrink:0;">
+                <i class="@(Model.Service.IconClass ?? "fas fa-file-alt")"></i>
+            </div>
+            <div>
+                <span class="service-badge mb-2">@Model.Service.Category.NameAr</span>
+                <h2 class="fw-bold mb-0">@Model.Service.NameAr</h2>
+                <small class="opacity-75">@Model.Service.NameFr</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="py-5" style="background:#f8f9fa; min-height:55vh;">
+    <div class="container">
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4" role="alert">
+                <i class="fas fa-exclamation-circle me-2"></i>
+                @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@err.ErrorMessage</div>
+                }
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="row g-4">
+
+            <!-- ── Form ── -->
+            <div class="col-lg-8">
+                <form asp-action="New" asp-controller="Requests" method="post"
+                      enctype="multipart/form-data" id="requestForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="serviceId" value="@Model.Service.Id">
+
+                    <!-- Service description -->
+                    @if (!string.IsNullOrEmpty(Model.Service.DescriptionAr))
+                    {
+                        <div class="card step-card mb-4">
+                            <div class="card-body p-4">
+                                <p class="section-label">عن الخدمة</p>
+                                <p class="mb-0" style="line-height:1.85; color:#444;">@Model.Service.DescriptionAr</p>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Required documents -->
+                    @if (!string.IsNullOrEmpty(Model.Service.RequiredDocumentsAr))
+                    {
+                        <div class="card step-card mb-4">
+                            <div class="card-body p-4">
+                                <p class="section-label">
+                                    <i class="fas fa-paperclip me-1"></i> الوثائق المطلوبة
+                                </p>
+                                <ul class="docs-list list-unstyled mb-0">
+                                    @foreach (var doc in Model.Service.RequiredDocumentsAr.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                                    {
+                                        <li>
+                                            <i class="fas fa-check-circle text-success me-2"></i>@doc.Trim()
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Notes -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label">ملاحظات الطلب (اختياري)</p>
+                            <textarea name="notes" class="form-control rounded-3" rows="4"
+                                      maxlength="2000" placeholder="أضف أي تفاصيل أو ملاحظات تخص طلبك..."
+                                      style="resize:none; font-size:.92rem;">@Model.Notes</textarea>
+                            <div class="text-muted text-end mt-1" style="font-size:.78rem;">
+                                <span id="noteCount">0</span> / 2000 حرف
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File upload -->
+                    <div class="card step-card mb-4">
+                        <div class="card-body p-4">
+                            <p class="section-label">
+                                <i class="fas fa-cloud-upload-alt me-1"></i> رفع الوثائق
+                                @if (requiresDocuments)
+                                {
+                                    <span class="text-danger">* (مطلوب)</span>
+                                }
+                                else
+                                {
+                                    <text>(اختياري)</text>
+                                }
+                            </p>
+                            <div class="drop-zone" id="dropZone" onclick="document.getElementById('filesInput').click()">
+                                <i class="fas fa-file-upload fa-2x text-muted mb-2"></i>
+                                <p class="mb-1 fw-bold text-muted">اسحب الملفات هنا أو انقر للاختيار</p>
+                                <small class="text-muted">PDF, JPG, PNG, DOCX — حد أقصى 5 MB لكل ملف</small>
+                            </div>
+                            <input type="file" id="filesInput" name="files" multiple accept=".pdf,.jpg,.jpeg,.png,.docx,.doc"
+                                   class="d-none" onchange="mergeFiles(this.files)">
+                            <div id="fileList" class="d-flex flex-wrap gap-2 mt-3"></div>
+                            <div id="fileCount" class="text-muted mt-1" style="font-size:.78rem; display:none;"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 flex-wrap">
+                        <button type="submit" class="btn-submit" id="submitBtn">
+                            <i class="fas fa-paper-plane me-2"></i> إرسال الطلب
+                        </button>
+                        <a href="/services" class="btn btn-outline-secondary rounded-pill px-4">
+                            <i class="fas fa-arrow-right me-2"></i> رجوع
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ── Sidebar summary ── -->
+            <div class="col-lg-4">
+                <div class="card step-card p-4" style="position:sticky; top:80px;">
+                    <p class="section-label mb-3">ملخص الطلب</p>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-danger bg-opacity-10 text-danger">
+                            <i class="fas fa-concierge-bell"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">الخدمة</div>
+                            <div class="fw-bold" style="font-size:.88rem;">@Model.Service.NameAr</div>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-primary bg-opacity-10 text-primary">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">المدة التقديرية</div>
+                            <div class="fw-bold" style="font-size:.88rem;">@Model.Service.EstimatedDays أيام عمل</div>
+                        </div>
+                    </div>
+
+                    <div class="info-row">
+                        <div class="info-icon bg-success bg-opacity-10 text-success">
+                            <i class="fas fa-tag"></i>
+                        </div>
+                        <div>
+                            <div class="text-muted" style="font-size:.75rem;">القسم</div>
+                            <div class="fw-bold" style="font-size:.88rem;">@Model.Service.Category.NameAr</div>
+                        </div>
+                    </div>
+
+                    <div class="price-box mt-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="text-muted" style="font-size:.85rem;">تكلفة الخدمة</span>
+                            <div class="text-end">
+                                @if (hasDiscount)
+                                {
+                                    <del class="text-muted" style="font-size:.8rem;">@Model.Service.Price.ToString("0.00") درهم</del>
+                                    <div class="fw-bold text-danger" style="font-size:1.15rem;">@price.ToString("0.00") درهم</div>
+                                }
+                                else
+                                {
+                                    <div class="fw-bold text-danger" style="font-size:1.15rem;">@price.ToString("0.00") درهم</div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top d-flex justify-content-around text-center">
+                        <div>
+                            <i class="fas fa-shield-alt text-success fa-lg"></i>
+                            <div class="small text-muted mt-1">آمن</div>
+                        </div>
+                        <div>
+                            <i class="fas fa-bell text-warning fa-lg"></i>
+                            <div class="small text-muted mt-1">إشعارات</div>
+                        </div>
+                        <div>
+                            <i class="fas fa-headset text-danger fa-lg"></i>
+                            <div class="small text-muted mt-1">دعم</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+    // Note counter
+    const notesTa = document.querySelector('textarea[name=notes]');
+    const noteCount = document.getElementById('noteCount');
+    function updateCount() { noteCount.textContent = notesTa.value.length; }
+    notesTa.addEventListener('input', updateCount);
+    updateCount();
+
+    // ── File accumulator ──────────────────────────────────────────────
+    let allFiles = new DataTransfer();   // single source of truth
+
+    function syncInput() {
+        document.getElementById('filesInput').files = allFiles.files;
+        renderChips();
+    }
+
+    function mergeFiles(newFileList) {
+        [...newFileList].forEach(f => {
+            // skip duplicates (same name + size)
+            const dup = [...allFiles.files].some(e => e.name === f.name && e.size === f.size);
+            if (!dup) allFiles.items.add(f);
+        });
+        syncInput();
+    }
+
+    function removeFile(name, size) {
+        const fresh = new DataTransfer();
+        [...allFiles.files].forEach(f => {
+            if (!(f.name === name && f.size === size)) fresh.items.add(f);
+        });
+        allFiles = fresh;
+        syncInput();
+    }
+
+    function renderChips() {
+        const list  = document.getElementById('fileList');
+        const count = document.getElementById('fileCount');
+        list.innerHTML = '';
+        const files = [...allFiles.files];
+        files.forEach(f => {
+            const icon = f.type.includes('pdf')   ? 'fa-file-pdf text-danger'
+                       : f.type.includes('image') ? 'fa-file-image text-primary'
+                       : 'fa-file-word text-info';
+            const label = f.name.length > 24 ? f.name.slice(0, 22) + '…' : f.name;
+            const chip  = document.createElement('span');
+            chip.className = 'file-chip';
+            chip.dataset.name = f.name;
+            chip.dataset.size = f.size;
+            chip.innerHTML =
+                `<i class="fas ${icon}"></i>${label}` +
+                `<button type="button" class="rm-btn" title="إزالة الملف" onclick="removeFile('${f.name.replace(/'/g,"\\'")}',${f.size})">` +
+                `<i class="fas fa-times"></i></button>`;
+            list.appendChild(chip);
+        });
+        count.style.display = files.length ? '' : 'none';
+        count.textContent   = files.length + (files.length === 1 ? ' ملف محدد' : ' ملفات محددة');
+    }
+
+    // Drop zone
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', ()  => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+        e.preventDefault();
+        dz.classList.remove('dragover');
+        mergeFiles(e.dataTransfer.files);
+    });
+
+    // ── Client-side validation + prevent double submit ────────────────
+    const requiresDocuments = @(requiresDocuments ? "true" : "false");
+
+    document.getElementById('requestForm').addEventListener('submit', function (e) {
+        const hasFiles = allFiles.files.length > 0;
+        const hasNotes = notesTa.value.trim().length > 0;
+
+        if (requiresDocuments && !hasFiles) {
+            e.preventDefault();
+            showToast('هذه الخدمة تتطلب إرفاق الوثائق المطلوبة.', 'warning');
+            document.getElementById('dropZone').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+
+        if (!hasNotes && !hasFiles) {
+            e.preventDefault();
+            showToast('يرجى إدخال ملاحظات الطلب أو إرفاق وثيقة حتى نتمكن من معالجة طلبك.', 'warning');
+            notesTa.focus();
+            return;
+        }
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> جاري الإرسال...';
+    });
+</script>
+}

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - لوحة التحكم" : "لوحة تحكم Najah Library")</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/smartadmin.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    @RenderSection("Styles", required: false)
+</head>
+<body class="admin-body">
+    <!-- Sidebar -->
+    <div class="admin-sidebar" id="adminSidebar">
+        <div class="sidebar-header">
+            <i class="fas fa-star-and-crescent me-2"></i>
+            <span>Najah Library</span>
+        </div>
+        <div class="sidebar-user">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div>
+                <div class="fw-bold small">@User.Identity?.Name?.Split('@')[0]</div>
+                <small class="text-white-50">@(User.IsInRole("Admin") ? "مدير النظام" : "موظف")</small>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">لوحة التحكم</div>
+            <a href="/admin" class="nav-item @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" && ViewContext.RouteData.Values["controller"]?.ToString() == "AdminDashboard" ? "active" : "")">
+                <i class="fas fa-tachometer-alt"></i> الإحصائيات
+            </a>
+            <div class="nav-section">إدارة الطلبات</div>
+            <a href="/admin/requests" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminRequests" ? "active" : "")">
+                <i class="fas fa-file-alt"></i> الطلبات
+                <span class="badge bg-danger ms-auto" id="pendingCount"></span>
+            </a>
+            <a href="/admin/appointments" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminAppointments" ? "active" : "")">
+                <i class="fas fa-calendar-check"></i> المواعيد
+            </a>
+            <div class="nav-section">إدارة المحتوى</div>
+            <a href="/admin/services" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminServices" ? "active" : "")">
+                <i class="fas fa-concierge-bell"></i> الخدمات
+            </a>
+            <a href="/admin/services/categories" class="nav-item">
+                <i class="fas fa-layer-group"></i> أقسام الخدمات
+            </a>
+            <div class="nav-section">إدارة المستخدمين</div>
+            <a href="/admin/users" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "AdminUsers" ? "active" : "")">
+                <i class="fas fa-users"></i> المستخدمون
+            </a>
+            <a href="/admin/users?role=Employee" class="nav-item">
+                <i class="fas fa-user-tie"></i> الموظفون
+            </a>
+            <div class="nav-section">أخرى</div>
+            <a href="/blog" class="nav-item">
+                <i class="fas fa-newspaper"></i> المدونة
+            </a>
+            <a href="/" class="nav-item">
+                <i class="fas fa-home"></i> الموقع الرئيسي
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="admin-main" id="adminMain">
+        <!-- Top Bar -->
+        <div class="admin-topbar">
+            <button class="btn btn-sm btn-outline-secondary" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+            <nav aria-label="breadcrumb" class="d-none d-md-block ms-3">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="/admin">لوحة التحكم</a></li>
+                    @if (ViewData["BreadcrumbTitle"] != null)
+                    {
+                        <li class="breadcrumb-item active">@ViewData["BreadcrumbTitle"]</li>
+                    }
+                </ol>
+            </nav>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light position-relative" type="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-bell"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="notifBadge"></span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-start p-3" style="min-width:320px">
+                        <h6 class="mb-2">الإشعارات</h6>
+                        <div id="notifList"><small class="text-muted">لا توجد إشعارات جديدة</small></div>
+                    </div>
+                </div>
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown">
+                        <i class="fas fa-user me-1"></i> @User.Identity?.Name?.Split('@')[0]
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-start">
+                        <li><a class="dropdown-item" href="/account/profile"><i class="fas fa-user me-2"></i>ملفي</a></li>
+                        <li>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt me-2"></i>خروج</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-content">
+            @RenderBody()
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+    @if (TempData["Success"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="success" data-sa-toast-msg="@TempData["Success"]"></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="error" data-sa-toast-msg="@TempData["Error"]"></div>
+    }
+    @if (TempData["Warning"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="warning" data-sa-toast-msg="@TempData["Warning"]"></div>
+    }
+    @if (TempData["Info"] != null)
+    {
+        <div class="d-none" data-sa-toast data-sa-toast-type="info" data-sa-toast-msg="@TempData["Info"]"></div>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/js/smartadmin.js"></script>
+    <script src="/js/admin.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

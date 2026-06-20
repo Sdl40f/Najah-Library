@@ -1,0 +1,42 @@
+@model IEnumerable<SmartAdmin.Domain.Entities.ServiceCategory>
+@{
+    ViewData["Title"] = "تصنيفات الخدمات";
+    ViewData["BreadcrumbTitle"] = "التصنيفات";
+    Layout = "_AdminLayout";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="fw-bold mb-0"><i class="fas fa-tags text-morocco me-2"></i>تصنيفات الخدمات</h5>
+    <a href="/admin/services" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-arrow-right me-1"></i>رجوع للخدمات
+    </a>
+</div>
+
+<div class="row g-3">
+    @if (!Model.Any())
+    {
+        <div class="col-12 text-center py-5 text-muted">لا توجد تصنيفات</div>
+    }
+    @foreach (var cat in Model.OrderBy(c => c.SortOrder))
+    {
+        <div class="col-md-4 col-lg-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body text-center p-4">
+                    @if (!string.IsNullOrEmpty(cat.IconClass))
+                    {
+                        <div class="mb-3" style="font-size:2rem; color:@(cat.ColorHex ?? "#C41E3A")">
+                            <i class="@cat.IconClass"></i>
+                        </div>
+                    }
+                    <h6 class="fw-bold mb-1">@cat.NameAr</h6>
+                    <div class="text-muted small mb-2">@cat.NameFr</div>
+                    <div class="badge bg-light text-dark border">@cat.Services.Count خدمة</div>
+                    @if (!cat.IsActive)
+                    {
+                        <div class="badge bg-secondary ms-1">معطل</div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

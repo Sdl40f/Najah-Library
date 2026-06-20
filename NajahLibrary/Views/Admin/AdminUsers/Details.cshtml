@@ -1,0 +1,153 @@
+@model SmartAdmin.Domain.Entities.ApplicationUser
+@{
+    ViewData["Title"] = "تفاصيل المستخدم";
+    ViewData["BreadcrumbTitle"] = "تفاصيل المستخدم";
+    Layout = "_AdminLayout";
+    var roles = ViewBag.Roles as IList<string> ?? [];
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <a href="/admin/users" class="btn btn-sm btn-outline-secondary"><i class="fas fa-arrow-right me-1"></i>رجوع</a>
+    <h5 class="fw-bold mb-0"><i class="fas fa-user text-morocco me-2"></i>@Model.FullName</h5>
+    @foreach (var r in roles)
+    {
+        <span class="badge bg-morocco">@r</span>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold py-3 border-bottom">
+                <i class="fas fa-info-circle text-morocco me-2"></i>المعلومات الشخصية
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted">الاسم الكامل</dt>
+                    <dd class="col-sm-7 fw-semibold">@Model.FullName</dd>
+
+                    <dt class="col-sm-5 text-muted">البريد الإلكتروني</dt>
+                    <dd class="col-sm-7">@Model.Email</dd>
+
+                    <dt class="col-sm-5 text-muted">الهاتف</dt>
+                    <dd class="col-sm-7">@(Model.PhoneNumber ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted">المدينة</dt>
+                    <dd class="col-sm-7">@(Model.City ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted">رقم البطاقة (CIN)</dt>
+                    <dd class="col-sm-7">@(Model.CIN ?? "—")</dd>
+
+                    <dt class="col-sm-5 text-muted">تاريخ التسجيل</dt>
+                    <dd class="col-sm-7">@Model.CreatedAt.ToString("dd/MM/yyyy")</dd>
+
+                    <dt class="col-sm-5 text-muted">آخر دخول</dt>
+                    <dd class="col-sm-7">@(Model.LastLoginAt.HasValue ? Model.LastLoginAt.Value.ToString("dd/MM/yyyy hh:mm tt") : "—")</dd>
+
+                    <dt class="col-sm-5 text-muted">الحالة</dt>
+                    <dd class="col-sm-7">
+                        <span class="badge bg-@(Model.IsActive ? "success" : "secondary")">@(Model.IsActive ? "نشط" : "معطل")</span>
+                    </dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white border-top pt-3">
+                <button class="btn btn-sm btn-outline-@(Model.IsActive ? "danger" : "success") toggle-btn"
+                        data-id="@Model.Id" data-active="@Model.IsActive.ToString().ToLower()">
+                    <i class="fas fa-@(Model.IsActive ? "ban" : "check") me-1"></i>
+                    @(Model.IsActive ? "تعطيل الحساب" : "تفعيل الحساب")
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.EmployeeProfile != null)
+    {
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold py-3 border-bottom">
+                    <i class="fas fa-id-badge text-morocco me-2"></i>بيانات الموظف
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5 text-muted">المنصب</dt>
+                        <dd class="col-sm-7">@Model.EmployeeProfile.Position</dd>
+
+                        <dt class="col-sm-5 text-muted">القسم</dt>
+                        <dd class="col-sm-7">@(Model.EmployeeProfile.Department ?? "—")</dd>
+
+                        <dt class="col-sm-5 text-muted">متاح</dt>
+                        <dd class="col-sm-7">
+                            <span class="badge bg-@(Model.EmployeeProfile.IsAvailable ? "success" : "secondary")">
+                                @(Model.EmployeeProfile.IsAvailable ? "نعم" : "لا")
+                            </span>
+                        </dd>
+
+                        <dt class="col-sm-5 text-muted">تاريخ التعيين</dt>
+                        <dd class="col-sm-7">@Model.EmployeeProfile.HiredAt.ToString("dd/MM/yyyy")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (Model.ClientProfile?.Requests?.Any() == true)
+    {
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold py-3 border-bottom">
+                    <i class="fas fa-file-alt text-morocco me-2"></i>طلبات العميل
+                    <span class="badge bg-morocco ms-2">@Model.ClientProfile.Requests.Count</span>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>رقم التتبع</th>
+                                    <th>الخدمة</th>
+                                    <th>المبلغ</th>
+                                    <th>الحالة</th>
+                                    <th>التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in Model.ClientProfile.Requests.OrderByDescending(x => x.CreatedAt).Take(10))
+                                {
+                                    <tr>
+                                        <td><code class="text-morocco">@r.TrackingNumber</code></td>
+                                        <td>@r.Service?.NameAr</td>
+                                        <td class="fw-bold">@r.ServicePrice.ToString("N0")</td>
+                                        <td><span class="badge bg-secondary">@r.Status</span></td>
+                                        <td class="text-muted">@r.CreatedAt.ToString("dd/MM/yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+    document.querySelector('.toggle-btn')?.addEventListener('click', async function () {
+        const id = this.dataset.id;
+        const res = await fetch(`/admin/users/${id}/toggle`, {
+            method: 'POST',
+            headers: { 'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value ?? '' }
+        });
+        if (res.ok) location.reload();
+    });
+</script>
+@Html.AntiForgeryToken()
+}

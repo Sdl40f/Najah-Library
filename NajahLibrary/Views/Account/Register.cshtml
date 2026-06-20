@@ -1,0 +1,116 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "إنشاء حساب";
+    Layout = "_Layout";
+}
+
+<section class="py-5 bg-light min-vh-75">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+                <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                    <div class="card-header bg-morocco-gradient py-4 text-center text-white border-0">
+                        <i class="fas fa-user-plus fa-3x mb-2"></i>
+                        <h4 class="mb-0 fw-bold">إنشاء حساب جديد</h4>
+                        <p class="mb-0 opacity-75 small">انضم إلى Najah Library مجاناً</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <form asp-action="Register" asp-controller="Account" method="post">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger small p-2 mb-3"></div>
+
+                            <div class="row g-3">
+                                <div class="col-6">
+                                    <label asp-for="FirstName" class="form-label fw-semibold">الاسم الأول</label>
+                                    <input asp-for="FirstName" class="form-control" placeholder="محمد">
+                                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6">
+                                    <label asp-for="LastName" class="form-label fw-semibold">الاسم الأخير</label>
+                                    <input asp-for="LastName" class="form-control" placeholder="العلوي">
+                                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Email" class="form-label fw-semibold">البريد الإلكتروني</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-envelope text-morocco"></i></span>
+                                        <input asp-for="Email" class="form-control" placeholder="example@gmail.com">
+                                    </div>
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="PhoneNumber" class="form-label fw-semibold">رقم الهاتف</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-phone text-morocco"></i></span>
+                                        <input asp-for="PhoneNumber" class="form-control" placeholder="06XXXXXXXX">
+                                    </div>
+                                    <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="City" class="form-label fw-semibold">المدينة</label>
+                                    <select asp-for="City" class="form-select">
+                                        <option value="">-- اختر مدينتك --</option>
+                                        @foreach (var city in new[] { "الدار البيضاء", "الرباط", "مراكش", "فاس", "طنجة", "أكادير", "مكناس", "وجدة", "القنيطرة", "تطوان", "سطات", "مدينة أخرى" })
+                                        {
+                                            <option>@city</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Password" class="form-label fw-semibold">كلمة المرور</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-lock text-morocco"></i></span>
+                                        <input asp-for="Password" class="form-control" placeholder="8 أحرف على الأقل" id="pwd1">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('pwd1','icon1')">
+                                            <i class="fas fa-eye" id="icon1"></i>
+                                        </button>
+                                    </div>
+                                    <span asp-validation-for="Password" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="ConfirmPassword" class="form-label fw-semibold">تأكيد كلمة المرور</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-lock text-morocco"></i></span>
+                                        <input asp-for="ConfirmPassword" class="form-control" placeholder="أعد إدخال كلمة المرور" id="pwd2">
+                                    </div>
+                                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 mb-4">
+                                <small class="text-muted">
+                                    بإنشاء حساب، أنت توافق على
+                                    <a href="#" class="text-morocco">شروط الاستخدام</a> و
+                                    <a href="#" class="text-morocco">سياسة الخصوصية</a>
+                                </small>
+                            </div>
+
+                            <button type="submit" class="btn btn-morocco btn-lg w-100 fw-bold">
+                                <i class="fas fa-user-plus me-2"></i>إنشاء الحساب
+                            </button>
+
+                            <div class="text-center mt-3 pt-3 border-top">
+                                <p class="text-muted mb-0">لديك حساب بالفعل؟
+                                    <a href="/account/login" class="text-morocco fw-bold">سجل دخولك</a>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+function togglePwd(id, iconId) {
+    const i = document.getElementById(id);
+    const icon = document.getElementById(iconId);
+    if (icon) {
+        i.type = i.type === 'password' ? 'text' : 'password';
+        icon.className = i.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+    }
+}
+</script>
+}

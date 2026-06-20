@@ -1,0 +1,74 @@
+@{
+    ViewData["Title"] = "غير مصرح بالوصول";
+}
+
+<section class="py-5" style="min-height: 80vh; display:flex; align-items:center;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8 text-center" data-aos="zoom-in">
+
+                <!-- Icon animé -->
+                <div class="mb-4 position-relative d-inline-block">
+                    <div style="
+                        width: 130px; height: 130px;
+                        background: linear-gradient(135deg, #fff0f0, #ffe0e0);
+                        border-radius: 50%;
+                        display: flex; align-items:center; justify-content:center;
+                        margin: 0 auto;
+                        box-shadow: 0 0 0 12px rgba(196,30,58,0.08), 0 0 0 24px rgba(196,30,58,0.04);
+                        animation: pulse-ring 2s infinite;
+                    ">
+                        <i class="fas fa-shield-halved" style="font-size:3.5rem; color:#C41E3A;"></i>
+                    </div>
+                </div>
+
+                <!-- رقم الخطأ -->
+                <div class="mb-2" style="font-size:5.5rem; font-weight:900; color:#C41E3A; line-height:1; letter-spacing:-2px;">
+                    403
+                </div>
+
+                <!-- العنوان -->
+                <h2 class="fw-bold mb-3" style="color:#1a1a2e;">وصول مرفوض</h2>
+
+                <!-- الرسالة -->
+                <div class="card border-0 shadow-sm mb-4" style="border-radius:16px; background:#fff8f8; border-right:4px solid #C41E3A !important;">
+                    <div class="card-body py-4 px-4">
+                        <p class="mb-2 fw-semibold" style="color:#C41E3A;">
+                            <i class="fas fa-exclamation-circle me-2"></i>ليس لديك صلاحية لعرض هذه الصفحة
+                        </p>
+                        <p class="text-muted mb-0 small">
+                            هذا القسم مخصص لفئة معينة من المستخدمين فقط. إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع المسؤول.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- الأزرار -->
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="/" class="btn btn-morocco rounded-pill px-4 py-2">
+                        <i class="fas fa-house me-2"></i>الصفحة الرئيسية
+                    </a>
+                    <a href="javascript:history.back()" class="btn btn-outline-secondary rounded-pill px-4 py-2">
+                        <i class="fas fa-arrow-right me-2"></i>رجوع
+                    </a>
+                    @if (!User.Identity?.IsAuthenticated == true)
+                    {
+                        <a href="/account/login" class="btn btn-outline-morocco rounded-pill px-4 py-2">
+                            <i class="fas fa-sign-in-alt me-2"></i>تسجيل الدخول
+                        </a>
+                    }
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+    <style>
+        @@keyframes pulse-ring {
+            0%   { box-shadow: 0 0 0 0 rgba(196,30,58,0.15), 0 0 0 0 rgba(196,30,58,0.08); }
+            70%  { box-shadow: 0 0 0 14px rgba(196,30,58,0), 0 0 0 28px rgba(196,30,58,0); }
+            100% { box-shadow: 0 0 0 0 rgba(196,30,58,0), 0 0 0 0 rgba(196,30,58,0); }
+        }
+    </style>
+}

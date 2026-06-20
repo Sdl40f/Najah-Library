@@ -1,0 +1,490 @@
+@model List<SmartAdmin.Domain.Models.CartItem>
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "سلة التسوق";
+    var subtotal    = Model.Sum(x => x.LineTotal);
+    var shipping    = subtotal >= 300 ? 0m : 30m;
+    var grandTotal  = subtotal + shipping;
+    var afToken     = Antiforgery.GetAndStoreTokens(Context).RequestToken!;
+}
+
+@section Styles {
+<style>
+    .cart-hero { background: linear-gradient(135deg, #8B0000, #C41E3A); padding: 40px 0; color: #fff; }
+    .cart-item-card { border-radius: 14px; border: 0; transition: box-shadow .2s; }
+    .cart-item-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+    .cart-img { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; flex-shrink: 0; }
+    .qty-ctrl { display: inline-flex; align-items: center; border: 2px solid #dee2e6; border-radius: 50px; overflow: hidden; }
+    .qty-btn  { background: #f8f9fa; border: none; width: 36px; height: 36px; font-size: 1.1rem; cursor: pointer; line-height: 1; transition: background .2s; }
+    .qty-btn:hover { background: #C41E3A; color: #fff; }
+    .qty-num  { width: 46px; text-align: center; border: none; font-weight: 700; font-size: .95rem; background: transparent; outline: none; }
+    .line-total { font-weight: 800; color: #C41E3A; min-width: 90px; text-align: end; font-size: 1rem; white-space: nowrap; }
+    .summary-card { border-radius: 18px; background: #fff; box-shadow: 0 6px 28px rgba(0,0,0,.09); position: sticky; top: 80px; }
+    .s-row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid #f5f5f5; font-size: .94rem; }
+    .s-row:last-child { border-bottom: none; }
+    .s-total { font-size: 1.2rem; font-weight: 900; color: #C41E3A; }
+    .btn-checkout { background: linear-gradient(135deg, #C41E3A, #8B0000); color: #fff; border: none; border-radius: 50px; padding: 14px; font-size: 1.05rem; font-weight: 700; width: 100%; transition: all .3s; }
+    .btn-checkout:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(196,30,58,.4); color: #fff; }
+    .ship-bar { background: #edf7ee; border: 1px solid #006233; border-radius: 10px; padding: 10px 14px; font-size: .84rem; color: #006233; }
+    .remove-btn { background: none; border: none; color: #dc3545; font-size: .82rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background .2s; }
+    .remove-btn:hover { background: #fff0f0; }
+    .empty-cart { text-align: center; padding: 90px 20px; }
+    /* Delivery method */
+    .delivery-opt { border: 2px solid #dee2e6; border-radius: 14px; padding: 14px 16px; cursor: pointer; transition: all .2s; display: flex; align-items: center; gap: 12px; }
+    .delivery-opt:hover { border-color: #C41E3A; background: #fff5f6; }
+    .delivery-opt.active { border-color: #C41E3A; background: #fff5f6; }
+    .delivery-opt .opt-icon { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .delivery-opt input[type=radio] { display: none; }
+</style>
+}
+
+<!-- Hero -->
+<div class="cart-hero">
+    <div class="container d-flex align-items-center gap-3">
+        <i class="fas fa-shopping-bag fa-2x opacity-75"></i>
+        <div>
+            <h2 class="mb-0 fw-bold">سلة التسوق</h2>
+            <small class="opacity-75">
+                @Model.Count منتج
+                @if (Model.Any()) { <text>— المجموع: @subtotal.ToString("0.00") درهم</text> }
+            </small>
+        </div>
+    </div>
+</div>
+
+<section class="py-5" style="background:#f8f9fa; min-height:55vh;">
+    <div class="container">
+
+        @if (!Model.Any())
+        {
+            <div class="empty-cart">
+                <div style="font-size:7rem; color:#ddd;"><i class="fas fa-shopping-cart"></i></div>
+                <h3 class="mt-3 fw-bold">السلة فارغة</h3>
+                <p class="text-muted">لم تضف أي منتجات بعد. تصفح متجرنا واختر ما يناسبك.</p>
+                <a href="/shop" class="btn btn-morocco rounded-pill px-5 mt-2">
+                    <i class="fas fa-store me-2"></i> تصفح المتجر
+                </a>
+            </div>
+        }
+        else
+        {
+            <div class="row g-4">
+
+                <!-- ── Items ── -->
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0">المنتجات (@Model.Count)</h5>
+                        <form asp-controller="Cart" asp-action="Clear" method="post" class="mb-0" id="clearCartForm">
+                            @Html.AntiForgeryToken()
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                    data-bs-toggle="modal" data-bs-target="#clearCartModal">
+                                <i class="fas fa-trash me-1"></i> إفراغ السلة
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var item in Model)
+                        {
+                            <div class="card cart-item-card shadow-sm" id="row-@item.ProductId">
+                                <div class="card-body p-3">
+                                    <div class="d-flex gap-3">
+                                        <a href="/shop/@item.ProductId" class="flex-shrink-0">
+                                            <img src="@item.ImageUrl" class="cart-img" alt="@item.NameAr"
+                                                 onerror="this.src='https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=200&q=80'">
+                                        </a>
+                                        <div class="flex-grow-1 d-flex flex-column gap-2">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div>
+                                                    @if (!string.IsNullOrEmpty(item.Brand))
+                                                    {
+                                                        <span class="badge bg-light text-muted border" style="font-size:.7rem;">@item.Brand</span>
+                                                    }
+                                                    <div class="fw-bold" style="font-size:.93rem;">
+                                                        <a href="/shop/@item.ProductId" class="text-dark text-decoration-none">@item.NameAr</a>
+                                                    </div>
+                                                    <small class="text-muted">@item.Price.ToString("0.00") درهم / وحدة</small>
+                                                </div>
+                                                <span class="line-total" id="lt-@item.ProductId">
+                                                    @item.LineTotal.ToString("0.00") درهم
+                                                </span>
+                                            </div>
+
+                                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                                <!-- Qty -->
+                                                <div class="qty-ctrl">
+                                                    <button class="qty-btn" type="button"
+                                                            onclick="changeQty(@item.ProductId, -1, @item.Price)">−</button>
+                                                    <input type="number" class="qty-num" id="q-@item.ProductId"
+                                                           value="@item.Quantity" min="1" max="99"
+                                                           onchange="setQty(@item.ProductId, this.value, @item.Price)">
+                                                    <button class="qty-btn" type="button"
+                                                            onclick="changeQty(@item.ProductId, 1, @item.Price)">+</button>
+                                                </div>
+                                                <!-- Remove -->
+                                                <button type="button" class="remove-btn"
+                                                        onclick="removeItem(@item.ProductId)">
+                                                    <i class="fas fa-times me-1"></i> حذف
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mt-4">
+                        <a href="/shop" class="btn btn-outline-secondary rounded-pill px-4">
+                            <i class="fas fa-arrow-right me-2"></i> مواصلة التسوق
+                        </a>
+                    </div>
+                </div>
+
+                <!-- ── Summary ── -->
+                <div class="col-lg-4">
+                    <div class="summary-card p-4">
+                        <h5 class="fw-bold mb-4">
+                            <i class="fas fa-receipt me-2 text-morocco"></i> ملخص الطلب
+                        </h5>
+
+                        <!-- Delivery Method -->
+                        <p class="fw-bold mb-2" style="font-size:.9rem;">طريقة الاستلام</p>
+                        <div class="d-flex flex-column gap-2 mb-4">
+                            <label class="delivery-opt active" id="opt-pickup" onclick="setDelivery('pickup')">
+                                <input type="radio" name="deliveryMethod" value="pickup" checked>
+                                <div class="opt-icon bg-success bg-opacity-10 text-success">
+                                    <i class="fas fa-store"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold" style="font-size:.88rem;">استلام من المحل</div>
+                                    <div class="text-muted" style="font-size:.78rem;">مجاناً — جاهز خلال 24 ساعة</div>
+                                </div>
+                                <span class="ms-auto badge bg-success">مجاني</span>
+                            </label>
+                            <label class="delivery-opt" id="opt-delivery" onclick="setDelivery('delivery')">
+                                <input type="radio" name="deliveryMethod" value="delivery">
+                                <div class="opt-icon bg-danger bg-opacity-10 text-danger">
+                                    <i class="fas fa-truck"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold" style="font-size:.88rem;">توصيل إلى العنوان</div>
+                                    <div class="text-muted" style="font-size:.78rem;">
+                                        @(shipping == 0 ? "مجاناً — مؤهّل للتوصيل المجاني" : "30 درهم — مجاني عند 300 درهم")
+                                    </div>
+                                </div>
+                                <span class="ms-auto badge" id="badge-delivery"
+                                      style="background:@(shipping == 0 ? "#198754" : "#C41E3A")">
+                                    @(shipping == 0 ? "مجاني" : "30 درهم")
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- Free shipping progress (delivery only) -->
+                        <div id="ship-progress-wrap" style="display:none;">
+                            @if (shipping > 0)
+                            {
+                                var remaining = 300m - subtotal;
+                                var pct = (int)(subtotal / 300m * 100);
+                                <div class="ship-bar mb-3">
+                                    <i class="fas fa-truck me-2"></i>
+                                    أضف <strong>@remaining.ToString("0") درهم</strong> للتوصيل المجاني
+                                    <div class="progress mt-2" style="height:5px; border-radius:50px;">
+                                        <div class="progress-bar bg-success" style="width:@pct%"></div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="ship-bar mb-3">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    <strong>توصيل مجاني!</strong> أنت مؤهّل للتوصيل المجاني.
+                                </div>
+                            }
+                        </div>
+
+                        <div class="s-row">
+                            <span class="text-muted">المجموع الفرعي</span>
+                            <span id="disp-subtotal">@subtotal.ToString("0.00") درهم</span>
+                        </div>
+                        <div class="s-row">
+                            <span class="text-muted">التوصيل</span>
+                            <span id="disp-ship" class="text-success fw-bold">مجاني 🎉</span>
+                        </div>
+                        <div class="s-row s-total pt-2">
+                            <span>المجموع الكلي</span>
+                            <span id="disp-grand">@subtotal.ToString("0.00") درهم</span>
+                        </div>
+
+                        <button class="btn-checkout mt-4" onclick="checkout()">
+                            <i class="fas fa-lock me-2"></i> إتمام الطلب
+                        </button>
+
+                        <!-- Payment Methods -->
+                        <div class="text-center mt-4">
+                            <small class="text-muted d-block mb-2">طرق الدفع</small>
+                            <div class="d-flex flex-wrap justify-content-center gap-2">
+                                <span class="badge bg-light text-secondary border small px-2 py-1">
+                                    <i class="fas fa-money-bill text-success me-1"></i>عند الاستلام
+                                </span>
+                                <span class="badge bg-light text-secondary border small px-2 py-1">
+                                    <i class="fas fa-university text-primary me-1"></i>تحويل بنكي
+                                </span>
+                                <span class="badge bg-light text-secondary border small px-2 py-1">
+                                    <i class="fas fa-coins text-warning me-1"></i>Cash Plus
+                                </span>
+                                <span class="badge bg-light text-secondary border small px-2 py-1">
+                                    <i class="fas fa-wallet text-danger me-1"></i>Wafacash
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Trust -->
+                        <div class="d-flex justify-content-around mt-4 pt-3 border-top text-center">
+                            <div>
+                                <i class="fas fa-shield-alt text-success fa-lg"></i>
+                                <div class="small text-muted mt-1">شراء آمن</div>
+                            </div>
+                            <div>
+                                <i class="fas fa-undo text-primary fa-lg"></i>
+                                <div class="small text-muted mt-1">إرجاع 7 أيام</div>
+                            </div>
+                            <div>
+                                <i class="fas fa-headset text-danger fa-lg"></i>
+                                <div class="small text-muted mt-1">دعم 24/7</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- Clear Cart Confirmation Modal -->
+<div class="modal fade" id="clearCartModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius:18px;">
+            <div class="modal-body text-center py-4 px-4">
+                <div class="mb-3" style="font-size:3.5rem; color:#C41E3A;">
+                    <i class="fas fa-trash-alt"></i>
+                </div>
+                <h5 class="fw-bold mb-1">إفراغ السلة؟</h5>
+                <p class="text-muted small mb-4">سيتم حذف جميع المنتجات من سلتك. هذا الإجراء لا يمكن التراجع عنه.</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> إلغاء
+                    </button>
+                    <button class="btn btn-danger rounded-pill px-4" onclick="submitClearCart()">
+                        <i class="fas fa-trash me-1"></i> تأكيد
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const __AF      = '@afToken';
+    const BASE_SUB  = @subtotal.ToString("0.00");   // server-rendered subtotal
+    let   curSub    = BASE_SUB;
+    let   delivMode = 'pickup';   // default: pickup
+
+    /* ── Delivery method toggle ── */
+    function setDelivery(mode) {
+        delivMode = mode;
+        document.getElementById('opt-pickup').classList.toggle('active',   mode === 'pickup');
+        document.getElementById('opt-delivery').classList.toggle('active', mode === 'delivery');
+        document.getElementById('ship-progress-wrap').style.display = mode === 'delivery' ? '' : 'none';
+        refreshTotals(curSub);
+    }
+
+    function shipCost(sub) {
+        return delivMode === 'pickup' ? 0 : (sub >= 300 ? 0 : 30);
+    }
+
+    function refreshTotals(sub) {
+        const ship  = shipCost(sub);
+        const grand = sub + ship;
+        document.getElementById('disp-subtotal').textContent = sub.toFixed(2) + ' درهم';
+        const shipEl = document.getElementById('disp-ship');
+        if (ship === 0) {
+            shipEl.textContent  = delivMode === 'pickup' ? 'مجاني (استلام)' : 'مجاني 🎉';
+            shipEl.className    = 'text-success fw-bold';
+        } else {
+            shipEl.textContent  = ship.toFixed(2) + ' درهم';
+            shipEl.className    = '';
+        }
+        document.getElementById('disp-grand').textContent = grand.toFixed(2) + ' درهم';
+    }
+
+    // Init on page load
+    refreshTotals(BASE_SUB);
+
+    function submitClearCart() {
+        document.getElementById('clearCartForm').submit();
+    }
+
+    async function removeItem(productId) {
+        const fd = new FormData();
+        fd.append('__RequestVerificationToken', __AF);
+        try {
+            const res  = await fetch(`/cart/remove/${productId}`, { method: 'POST', body: fd });
+            const data = await res.json();
+            if (data.success) {
+                const row = document.getElementById('row-' + productId);
+                if (row) { row.style.transition = 'opacity .3s'; row.style.opacity = '0'; setTimeout(() => row.remove(), 300); }
+                showToast('تم حذف المنتج من السلة', 'success');
+            }
+        } catch {
+            showToast('تعذر حذف المنتج، يرجى المحاولة مجدداً', 'error');
+        }
+    }
+
+    // Update a single item quantity
+    function changeQty(productId, delta, unitPrice) {
+        const inp = document.getElementById('q-' + productId);
+        const newQty = Math.max(1, parseInt(inp.value) + delta);
+        inp.value = newQty;
+        applyUpdate(productId, newQty, unitPrice);
+    }
+
+    function setQty(productId, val, unitPrice) {
+        const qty = Math.max(1, parseInt(val) || 1);
+        document.getElementById('q-' + productId).value = qty;
+        applyUpdate(productId, qty, unitPrice);
+    }
+
+    async function applyUpdate(productId, quantity, unitPrice) {
+        const fd = new FormData();
+        fd.append('productId',                   productId);
+        fd.append('quantity',                    quantity);
+        fd.append('__RequestVerificationToken',  __AF);
+
+        try {
+            const res  = await fetch('/cart/update', { method: 'POST', body: fd });
+            const data = await res.json();
+
+            if (data.success) {
+                document.getElementById('lt-' + productId).textContent = data.lineTotal + ' درهم';
+                curSub = parseFloat(data.total);
+                refreshTotals(curSub);
+            }
+        } catch(e) {
+            showToast('حدث خطأ في تحديث الكمية، يرجى المحاولة مجدداً', 'error');
+        }
+    }
+
+    function checkout() {
+        const ship  = shipCost(curSub);
+        const grand = (curSub + ship).toFixed(2);
+
+        const pickupBody = `
+          <div class="text-center py-3">
+            <div style="font-size:3.5rem; color:#198754;"><i class="fas fa-store"></i></div>
+            <h5 class="fw-bold mt-3 mb-1">استلام من المحل</h5>
+            <p class="text-muted small mb-3">سيكون طلبك جاهزاً خلال 24 ساعة عمل</p>
+            <div class="border rounded-3 p-3 text-start mb-3" style="font-size:.88rem; background:#f8f9fa;">
+              <div class="d-flex gap-2 mb-1"><i class="fas fa-map-marker-alt text-danger mt-1"></i><span>شارع محمد الخامس، الطابق الأول، الرباط</span></div>
+              <div class="d-flex gap-2 mb-1"><i class="fas fa-clock text-primary mt-1"></i><span>السبت–الخميس: 9:00 – 19:00</span></div>
+              <div class="d-flex gap-2"><i class="fas fa-phone text-success mt-1"></i><span>0600-000-001</span></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3"
+                 style="background:linear-gradient(135deg,#f0fff4,#dcfce7); border:1px solid #86efac;">
+              <span class="fw-bold">المجموع</span>
+              <span class="fw-bold text-success fs-5">${grand} درهم</span>
+            </div>
+            <p class="text-muted" style="font-size:.8rem;">الدفع عند الاستلام في المحل</p>
+            <a href="https://wa.me/212600000001?text=${encodeURIComponent('مرحباً، أريد تأكيد طلب الاستلام من المحل. المجموع: ' + grand + ' درهم')}"
+               target="_blank" class="btn btn-success rounded-pill px-4 w-100">
+              <i class="fab fa-whatsapp me-2"></i>تأكيد الطلب عبر واتساب
+            </a>
+          </div>`;
+
+        const deliveryBody = `
+          <div class="py-2">
+            <div class="text-center mb-3">
+              <div style="font-size:3rem; color:#C41E3A;"><i class="fas fa-truck"></i></div>
+              <h5 class="fw-bold mt-2 mb-0">توصيل إلى عنوانك</h5>
+              <small class="text-muted">أدخل بيانات التوصيل ثم تواصل معنا</small>
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-bold" style="font-size:.85rem;">الاسم الكامل</label>
+              <input id="co-name" type="text" class="form-control form-control-sm rounded-3" placeholder="مثال: محمد العلوي">
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-bold" style="font-size:.85rem;">رقم الهاتف</label>
+              <input id="co-phone" type="tel" class="form-control form-control-sm rounded-3" placeholder="06 XX XX XX XX">
+            </div>
+            <div class="mb-2">
+              <label class="form-label fw-bold" style="font-size:.85rem;">العنوان التفصيلي</label>
+              <input id="co-addr" type="text" class="form-control form-control-sm rounded-3" placeholder="الحي، الشارع، رقم البناية...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold" style="font-size:.85rem;">المدينة</label>
+              <select id="co-city" class="form-select form-select-sm rounded-3">
+                <option value="">اختر المدينة</option>
+                <option>الرباط</option><option>الدار البيضاء</option><option>فاس</option>
+                <option>مراكش</option><option>طنجة</option><option>مكناس</option>
+                <option>أكادير</option><option>وجدة</option><option>أخرى</option>
+              </select>
+            </div>
+            <div class="d-flex justify-content-between align-items-center p-3 rounded-3 mb-3"
+                 style="background:linear-gradient(135deg,#fff5f6,#ffe4e6); border:1px solid #fca5a5;">
+              <div>
+                <div class="text-muted" style="font-size:.8rem;">التوصيل: ${ship === 0 ? 'مجاني' : ship.toFixed(2) + ' درهم'}</div>
+                <div class="fw-bold">المجموع</div>
+              </div>
+              <span class="fw-bold text-danger fs-5">${grand} درهم</span>
+            </div>
+            <button onclick="sendDeliveryOrder(${grand})" class="btn rounded-pill px-4 w-100 fw-bold"
+                    style="background:linear-gradient(135deg,#25d366,#128c7e); color:#fff;">
+              <i class="fab fa-whatsapp me-2"></i>إرسال الطلب عبر واتساب
+            </button>
+          </div>`;
+
+        const existing = document.getElementById('checkoutModal');
+        if (existing) existing.remove();
+
+        const html = `
+        <div class="modal fade" id="checkoutModal" tabindex="-1">
+          <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow" style="border-radius:18px; overflow:hidden;">
+              <div class="modal-header border-0 text-white"
+                   style="background:linear-gradient(135deg,#C41E3A,#8B0000);">
+                <h5 class="modal-title">
+                  <i class="fas fa-${delivMode === 'pickup' ? 'store' : 'truck'} me-2"></i>
+                  ${delivMode === 'pickup' ? 'استلام من المحل' : 'توصيل إلى العنوان'}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              </div>
+              <div class="modal-body px-4">
+                ${delivMode === 'pickup' ? pickupBody : deliveryBody}
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', html);
+        new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+    }
+
+    function sendDeliveryOrder(grand) {
+        const name  = document.getElementById('co-name').value.trim();
+        const phone = document.getElementById('co-phone').value.trim();
+        const addr  = document.getElementById('co-addr').value.trim();
+        const city  = document.getElementById('co-city').value.trim();
+
+        if (!name || !phone || !addr || !city) {
+            alert('يرجى ملء جميع بيانات التوصيل');
+            return;
+        }
+
+        const msg = `مرحباً، أريد طلب توصيل:\n` +
+                    `الاسم: ${name}\nالهاتف: ${phone}\nالعنوان: ${addr}، ${city}\n` +
+                    `المجموع: ${grand} درهم`;
+        window.open('https://wa.me/212600000001?text=' + encodeURIComponent(msg), '_blank');
+    }
+</script>
+}

@@ -1,0 +1,338 @@
+@model HomeIndexViewModel
+@{
+    ViewData["Title"] = "الرئيسية";
+    Layout = "_Layout";
+}
+
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-particles" id="heroParticles"></div>
+    <div class="container">
+        <div class="row align-items-center min-vh-85">
+            <div class="col-lg-7" data-aos="fade-right">
+                <div class="hero-badge mb-3">
+                    <i class="fas fa-star text-gold me-2"></i>
+                    منصة الخدمات الإدارية الرقمية رقم 1 في المغرب
+                </div>
+                <h1 class="hero-title">
+                    أنجز معاملاتك<br>
+                    الإدارية <span class="text-gradient">بسهولة وسرعة</span><br>
+                    من المنزل
+                </h1>
+                <p class="hero-subtitle">
+                    Najah Library تمكنك من طلب وتتبع جميع خدماتك الإدارية المغربية إلكترونياً.
+                    <br>من السجل العدلي إلى إنشاء مقاولتك — كل شيء في مكان واحد.
+                </p>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                    <a href="/services" class="btn btn-morocco btn-lg px-5">
+                        <i class="fas fa-arrow-left me-2"></i>ابدأ الآن
+                    </a>
+                    <a href="/requests/track" class="btn btn-outline-light btn-lg px-5">
+                        <i class="fas fa-search me-2"></i>تتبع طلبك
+                    </a>
+                </div>
+                <!-- Stats Row -->
+                <div class="hero-stats mt-5">
+                    <div class="stat-item">
+                        <span class="stat-number counter" data-target="@(Model.Kpi?.TotalRequests ?? 500)">0</span>
+                        <span class="stat-label">طلب منجز</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-number counter" data-target="@(Model.Kpi?.TotalClients ?? 300)">0</span>
+                        <span class="stat-label">عميل راضٍ</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-number">29+</span>
+                        <span class="stat-label">خدمة متاحة</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <span class="stat-number">8</span>
+                        <span class="stat-label">أقسام</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-5 d-none d-lg-block" data-aos="fade-left">
+                <div class="hero-visual">
+                    <div class="hero-card-float card-1">
+                        <i class="fas fa-file-check text-morocco"></i>
+                        <span>طلب مكتمل</span>
+                        <small class="text-success"><i class="fas fa-check"></i></small>
+                    </div>
+                    <div class="hero-card-float card-2">
+                        <i class="fas fa-clock text-warning"></i>
+                        <span>SA2025001</span>
+                        <small>قيد الإنجاز</small>
+                    </div>
+                    <div class="hero-card-float card-3">
+                        <i class="fas fa-star text-gold"></i>
+                        <span>تقييم 4.9</span>
+                        <small>ممتاز</small>
+                    </div>
+                    <div class="hero-main-card">
+                        <div class="text-center py-3">
+                            <i class="fas fa-star-and-crescent fa-4x text-morocco mb-3"></i>
+                            <h5 class="text-white">Najah Library</h5>
+                            <p class="text-white-50 small">خدماتك الإدارية رقمياً</p>
+                            <div class="progress mt-2" style="height:4px">
+                                <div class="progress-bar bg-morocco" style="width:85%"></div>
+                            </div>
+                            <small class="text-white-50">85% نسبة الإنجاز اليوم</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="hero-wave">
+        <svg viewBox="0 0 1440 120"><path fill="#fff" d="M0,64L80,74.7C160,85,320,107,480,101.3C640,96,800,64,960,53.3C1120,43,1280,53,1360,58.7L1440,64L1440,120L0,120Z"></path></svg>
+    </div>
+</section>
+
+<!-- Quick Track -->
+<section class="quick-track py-3 bg-white shadow-sm">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center d-none d-md-block">
+                <i class="fas fa-satellite-dish fa-2x text-morocco me-2"></i>
+                <strong>تتبع طلبك الآن</strong>
+            </div>
+            <div class="col-md-7">
+                <form action="/requests/track" method="get" class="d-flex gap-2">
+                    <input name="trackingNumber" type="text" class="form-control form-control-lg"
+                           placeholder="أدخل رقم تتبع طلبك (مثال: SA202500001)" required>
+                    <button type="submit" class="btn btn-morocco btn-lg px-4">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+            <div class="col-md-2 text-center d-none d-md-block">
+                <a href="/account/register" class="btn btn-outline-morocco">تسجيل مجاني</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Services Categories -->
+<section class="py-5 bg-light-morocco">
+    <div class="container">
+        <div class="section-header text-center mb-5" data-aos="fade-up">
+            <span class="section-tag">خدماتنا</span>
+            <h2 class="section-title">جميع الخدمات الإدارية في مكان واحد</h2>
+            <p class="section-subtitle">نقدم أكثر من 29 خدمة إدارية ورقمية تغطي جميع احتياجاتك</p>
+        </div>
+        <div class="row g-4">
+            @foreach (var cat in Model.Categories.Take(8))
+            {
+                <div class="col-xl-3 col-md-4 col-sm-6" data-aos="fade-up" data-aos-delay="@(Model.Categories.ToList().IndexOf(cat) * 50)">
+                    <a href="/services?categoryId=@cat.Id" class="category-card">
+                        <div class="cat-icon" style="background: @(cat.ColorHex ?? "#C41E3A")22; color: @(cat.ColorHex ?? "#C41E3A")">
+                            <i class="@cat.IconClass fa-2x"></i>
+                        </div>
+                        <h6 class="cat-title mt-3">@cat.NameAr</h6>
+                        <p class="cat-subtitle text-muted small">@cat.NameFr</p>
+                        <div class="cat-count">
+                            <span class="badge badge-soft">@cat.Services.Count خدمة</span>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+        <div class="text-center mt-4" data-aos="fade-up">
+            <a href="/services" class="btn btn-morocco btn-lg px-5">
+                <i class="fas fa-th-large me-2"></i>جميع الخدمات
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Services -->
+@if (Model.FeaturedServices.Any())
+{
+    <section class="py-5">
+        <div class="container">
+            <div class="section-header text-center mb-5" data-aos="fade-up">
+                <span class="section-tag">الأكثر طلباً</span>
+                <h2 class="section-title">الخدمات المميزة</h2>
+                <p class="section-subtitle">اختر من أكثر خدماتنا استخداماً وموثوقيةً</p>
+            </div>
+            <div class="row g-4">
+                @foreach (var service in Model.FeaturedServices)
+                {
+                    <div class="col-lg-3 col-md-6" data-aos="fade-up">
+                        <div class="service-card h-100">
+                            <div class="service-icon" style="background:@(service.Category?.ColorHex ?? "#C41E3A")15">
+                                <i class="@(service.Category?.IconClass ?? "fas fa-file") fa-2x" style="color:@(service.Category?.ColorHex ?? "#C41E3A")"></i>
+                            </div>
+                            <h6 class="mt-3 fw-bold">@service.NameAr</h6>
+                            <p class="text-muted small">@service.NameFr</p>
+                            <div class="service-meta">
+                                <span class="text-morocco fw-bold">@service.Price.ToString("N0") درهم</span>
+                                <span class="text-muted small me-2">@service.EstimatedDays أيام</span>
+                            </div>
+                            @if (service.AverageRating > 0)
+                            {
+                                <div class="stars-row mt-1">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        <i class="fas fa-star @(i <= service.AverageRating ? "text-gold" : "text-muted") small"></i>
+                                    }
+                                    <small class="text-muted ms-1">(@service.AverageRating.ToString("F1"))</small>
+                                </div>
+                            }
+                            <div class="mt-3 d-flex gap-2">
+                                <a href="/services/@service.Id" class="btn btn-outline-morocco btn-sm flex-fill">التفاصيل</a>
+                                @if (User.Identity?.IsAuthenticated == true)
+                                {
+                                    <a href="/requests/new?serviceId=@service.Id" class="btn btn-morocco btn-sm flex-fill">اطلب الآن</a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<!-- How it Works -->
+<section class="py-5 bg-morocco-gradient text-white">
+    <div class="container">
+        <div class="section-header text-center mb-5" data-aos="fade-up">
+            <span class="section-tag-light">كيف يعمل</span>
+            <h2 class="section-title text-white">4 خطوات بسيطة لإنجاز خدمتك</h2>
+        </div>
+        <div class="row g-4 text-center">
+            @{
+                var steps = new[] {
+                    (1, "fas fa-user-plus", "إنشاء حساب", "سجّل بالمجان في دقيقة واحدة"),
+                    (2, "fas fa-hand-pointer", "اختر الخدمة", "تصفح واختر من 29+ خدمة متاحة"),
+                    (3, "fas fa-upload", "أرفق الوثائق", "ارفع المستندات المطلوبة بأمان"),
+                    (4, "fas fa-check-circle", "استلم نتيجتك", "تابع طلبك وتسلّم الخدمة")
+                };
+            }
+            @foreach (var (num, icon, title, desc) in steps)
+            {
+                <div class="col-md-3" data-aos="fade-up" data-aos-delay="@(num * 100)">
+                    <div class="step-item">
+                        <div class="step-number">@num</div>
+                        <div class="step-icon"><i class="@icon fa-2x"></i></div>
+                        <h5 class="mt-3">@title</h5>
+                        <p class="text-white-75 small">@desc</p>
+                    </div>
+                    @if (num < 4) { <div class="step-arrow d-none d-md-block"><i class="fas fa-arrow-right fa-2x opacity-50"></i></div> }
+                </div>
+            }
+        </div>
+        <div class="text-center mt-4">
+            <a href="/account/register" class="btn btn-light btn-lg px-5 text-morocco fw-bold">
+                <i class="fas fa-rocket me-2"></i>ابدأ مجاناً الآن
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Payment Methods -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-4" data-aos="fade-up">
+            <h5 class="text-muted">طرق الدفع المتاحة</h5>
+        </div>
+        <div class="d-flex justify-content-center align-items-center flex-wrap gap-4" data-aos="fade-up">
+            @{
+                var payments = new[] { ("الدفع عند الاستلام", "fas fa-money-bill-wave", "#28a745"),
+                    ("تحويل بنكي", "fas fa-university", "#007bff"),
+                    ("Cash Plus", "fas fa-plus-circle", "#fd7e14"),
+                    ("Chaabi Cash", "fas fa-landmark", "#6f42c1"),
+                    ("Wafacash", "fas fa-money-check", "#e83e8c") };
+            }
+            @foreach (var (name, icon, color) in payments)
+            {
+                <div class="payment-badge" style="border-color:@(color)33">
+                    <i class="@icon fa-lg me-2" style="color:@color"></i>
+                    <span class="small fw-bold">@name</span>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- Blog Articles -->
+@if (Model.FeaturedArticles.Any())
+{
+    <section class="py-5">
+        <div class="container">
+            <div class="section-header text-center mb-5" data-aos="fade-up">
+                <span class="section-tag">المدونة</span>
+                <h2 class="section-title">آخر الأخبار والمستجدات</h2>
+                <p class="section-subtitle">ابقَ على اطلاع بآخر المستجدات الإدارية والفرص في المغرب</p>
+            </div>
+            <div class="row g-4">
+                @foreach (var article in Model.FeaturedArticles)
+                {
+                    <div class="col-lg-4" data-aos="fade-up">
+                        <div class="article-card h-100">
+                            <div class="article-img-placeholder">
+                                <i class="fas fa-newspaper fa-3x text-morocco opacity-50"></i>
+                            </div>
+                            <div class="article-body p-4">
+                                @if (article.Category != null)
+                                {
+                                    <span class="badge mb-2" style="background:@article.Category.ColorHex">@article.Category.NameAr</span>
+                                }
+                                <h6 class="article-title">@article.TitleAr</h6>
+                                <p class="text-muted small">@article.SummaryAr</p>
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <small class="text-muted"><i class="fas fa-calendar me-1"></i>@article.PublishedAt?.ToString("dd/MM/yyyy")</small>
+                                    <a href="/blog/@article.Slug" class="btn btn-outline-morocco btn-sm">قرأ المزيد</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            <div class="text-center mt-4">
+                <a href="/blog" class="btn btn-outline-morocco btn-lg px-5">
+                    <i class="fas fa-newspaper me-2"></i>جميع المقالات
+                </a>
+            </div>
+        </div>
+    </section>
+}
+
+<!-- CTA Section -->
+<section class="cta-section py-5">
+    <div class="container">
+        <div class="cta-card text-center p-5" data-aos="zoom-in">
+            <div class="cta-icon mb-3"><i class="fas fa-headset fa-3x text-white"></i></div>
+            <h2 class="text-white">هل تحتاج مساعدة؟</h2>
+            <p class="text-white-75 mb-4">فريقنا متاح من الإثنين إلى السبت من 9 صباحاً حتى 6 مساءً</p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                <a href="tel:0522000001" class="btn btn-light btn-lg px-4 text-morocco fw-bold">
+                    <i class="fas fa-phone me-2"></i>0522-000-001
+                </a>
+                <a href="https://wa.me/212600000002" class="btn btn-success btn-lg px-4">
+                    <i class="fab fa-whatsapp me-2"></i>واتساب
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+// Counter Animation
+document.querySelectorAll('.counter').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    let count = 0;
+    const step = Math.ceil(target / 80);
+    const interval = setInterval(() => {
+        count = Math.min(count + step, target);
+        el.textContent = count.toLocaleString('ar-MA');
+        if (count >= target) clearInterval(interval);
+    }, 20);
+});
+</script>
+}

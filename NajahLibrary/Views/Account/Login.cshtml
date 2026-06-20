@@ -1,0 +1,105 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "تسجيل الدخول";
+    Layout = "_Layout";
+}
+
+<section class="py-5 bg-light min-vh-75">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5 col-md-7">
+                <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                    <div class="card-header bg-morocco-gradient py-4 text-center text-white border-0">
+                        <i class="fas fa-star-and-crescent fa-3x mb-2"></i>
+                        <h4 class="mb-0 fw-bold">Najah Library</h4>
+                        <p class="mb-0 opacity-75 small">تسجيل الدخول إلى حسابك</p>
+                    </div>
+                    <div class="card-body p-4">
+                        <form asp-action="Login" asp-controller="Account" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="ReturnUrl">
+
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger small p-2 mb-3"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="Email" class="form-label fw-semibold">البريد الإلكتروني</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope text-morocco"></i></span>
+                                    <input asp-for="Email" class="form-control form-control-lg" placeholder="example@gmail.com" autocomplete="email">
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <label asp-for="Password" class="form-label fw-semibold">كلمة المرور</label>
+                                    <a href="#" class="text-morocco small">نسيت كلمة المرور؟</a>
+                                </div>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock text-morocco"></i></span>
+                                    <input asp-for="Password" class="form-control form-control-lg" placeholder="••••••••" id="pwdInput">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePwd()">
+                                        <i class="fas fa-eye" id="pwdIcon"></i>
+                                    </button>
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="form-check">
+                                    <input asp-for="RememberMe" class="form-check-input" type="checkbox">
+                                    <label asp-for="RememberMe" class="form-check-label">تذكرني</label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-morocco btn-lg w-100 fw-bold">
+                                <i class="fas fa-sign-in-alt me-2"></i>تسجيل الدخول
+                            </button>
+
+                            <div class="text-center mt-3 pt-3 border-top">
+                                <p class="text-muted mb-0">ليس لديك حساب؟
+                                    <a href="/account/register" class="text-morocco fw-bold">سجل مجاناً</a>
+                                </p>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Demo Accounts -->
+                <div class="card border-0 bg-light mt-3">
+                    <div class="card-body py-3 small">
+                        <h6 class="mb-2 text-muted"><i class="fas fa-info-circle me-1"></i>حسابات تجريبية</h6>
+                        <div class="row g-2">
+                            <div class="col-4 text-center">
+                                <strong class="d-block">مدير</strong>
+                                <small class="text-muted">admin@najahlib.ma</small><br>
+                                <small class="text-muted">Admin@123456</small>
+                            </div>
+                            <div class="col-4 text-center">
+                                <strong class="d-block">موظف</strong>
+                                <small class="text-muted">employe@najahlib.ma</small><br>
+                                <small class="text-muted">Employe@123456</small>
+                            </div>
+                            <div class="col-4 text-center">
+                                <strong class="d-block">عميل</strong>
+                                <small class="text-muted">youssef@gmail.com</small><br>
+                                <small class="text-muted">Client@123456</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+<script>
+function togglePwd() {
+    const i = document.getElementById('pwdInput');
+    const icon = document.getElementById('pwdIcon');
+    i.type = i.type === 'password' ? 'text' : 'password';
+    icon.className = i.type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+</script>
+}
